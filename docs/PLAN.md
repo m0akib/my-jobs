@@ -2,7 +2,7 @@
 
 A browser extension that stores your job application details once and fills them into Bangladeshi job application forms. Teletalk comes first, then Bangladesh Bank eRecruitment, then other sites.
 
-Status: planning. Nothing is built yet.
+Status: phase 1 is built and tested against a practice form and a copy of one real form.
 
 ## How it works
 
@@ -20,7 +20,7 @@ The extension never solves the captcha, ticks the declaration or submits the for
 | Chrome, Brave, Chromium | `chrome` | Unzip, then "Load unpacked" on the extensions page |
 | Firefox | `firefox` | Temporary add-on for testing; signed by Mozilla for permanent use |
 
-Both builds share one codebase (TypeScript, Manifest V3). Only the manifest differs.
+Both builds share one codebase (TypeScript 7, Manifest V3) with no runtime libraries. Bun installs, bundles and tests. Only the manifest differs.
 
 ## What the Teletalk form needs
 
@@ -41,7 +41,8 @@ src/
   core/       fill engine: set value, fire events, verify, report
   adapters/   teletalk (later: erecruitment-bb, generic)
   content/    Fill button and report panel
-tests/        sanitised form page and a fake profile
+  popup/      toolbar popup
+tests/        practice form and a made-up applicant
 ```
 
 - **One adapter per site.** The profile and fill engine are shared.
@@ -54,7 +55,7 @@ tests/        sanitised form page and a fake profile
 - Profile data stays in the browser's extension storage. There is no server and no analytics.
 - Extension storage is not encrypted. Anyone with access to the browser profile can read it.
 - Permissions are limited to `storage` and `*.teletalk.com.bd`. Later sites are added one at a time.
-- The GitHub repository is public. Never commit a real profile or an exported JSON file. Tests use made-up data, and saved pages have session tokens removed.
+- The GitHub repository is public. Never commit a real profile or an exported JSON file. Tests use made-up data and a practice form, not saved pages.
 
 ## Build and release
 
