@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Job Form Autofill</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 300px; padding: 20px; display: grid; gap: 16px; background: var(--surface); }
+    h1 { font-size: 17px; margin-bottom: 4px; }
+    p { color: var(--soft); }
+    .actions { display: grid; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div role="status"><h1 id="title"></h1><p id="text"></p></div>
+  <div class="actions">
+    <button type="button" id="fill" class="primary" hidden>Fill this form</button>
+    <button type="button" id="edit">Edit your details</button>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your job profile</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <aside>
+    <h1>Your job profile</h1>
+    <p id="summary"></p>
+    <nav aria-label="Sections">
+      <a href="#personal">Personal details<span></span></a>
+      <a href="#contact">Contact and IDs<span></span></a>
+      <a href="#address">Address<span></span></a>
+      <a href="#education">Education<span></span></a>
+      <a href="#experience">Job experience<span></span></a>
+      <a href="#questions">Extra questions<span></span></a>
+      <a href="#backup">Backup</a>
+    </nav>
+    <p id="status" role="status">Saved only in this browser</p>
+  </aside>
+  <main>
+    <section id="personal" aria-labelledby="personal-title">
+      <h2 id="personal-title">Personal details</h2>
+      <p class="lead">Write names exactly as on your certificates.</p>
+      <div class="body"></div>
+    </section>
+    <section id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Contact and IDs</h2>
+      <div class="body"></div>
+    </section>
+    <section id="address" aria-labelledby="address-title">
+      <h2 id="address-title">Address</h2>
+      <div class="body"></div>
+    </section>
+    <section id="education" aria-labelledby="education-title">
+      <h2 id="education-title">Education</h2>
+      <div class="body"></div>
+    </section>
+    <section id="experience" aria-labelledby="experience-title">
+      <h2 id="experience-title">Job experience</h2>
+      <div class="body"></div>
+    </section>
+    <section id="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Extra questions</h2>
+      <div class="body"></div>
+    </section>
+    <section id="backup" aria-labelledby="backup-title">
+      <h2 id="backup-title">Backup</h2>
+      <p class="lead">Your details are saved only in this browser and are not encrypted. A backup file lets you move them to another browser. It includes your ID numbers, so keep it private.</p>
+      <div class="actions">
+        <button type="button" id="export">Save a backup file</button>
+        <button type="button" id="import">Restore from a file</button>
+        <input type="file" id="file" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="page.js"></script>
+</body>
+</html>
