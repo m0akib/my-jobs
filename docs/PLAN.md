@@ -42,7 +42,7 @@ src/
   adapters/   teletalk (later: erecruitment-bb, generic)
   content/    Fill button and report panel
   popup/      toolbar popup
-  applications/  list of applications and deadlines
+  applications/  list of applications, deadlines and documents
 tests/        practice form and a made-up applicant
 ```
 
@@ -55,7 +55,7 @@ tests/        practice form and a made-up applicant
 
 - Profile data stays in the browser's extension storage. There is no server and no analytics.
 - Extension storage is not encrypted. Anyone with access to the browser profile can read it.
-- Permissions are limited to `storage`, `alarms` and `notifications` (for reminders) and `*.teletalk.com.bd`. Later sites are added one at a time.
+- Permissions are limited to `storage` and `unlimitedStorage` (for documents), `alarms` and `notifications` (for reminders) and `*.teletalk.com.bd`. Later sites are added one at a time.
 - The GitHub repository is public. Never commit a real profile or an exported JSON file. Tests use made-up data and a practice form, not saved pages.
 
 ## Build and release

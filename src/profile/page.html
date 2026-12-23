@@ -9,9 +9,18 @@
   <link rel="stylesheet" href="page.css">
 </head>
 <body>
+  <header class="bar">
+    <div class="brand"><img src="icons/48.png" alt="" width="28" height="28">Job Form Autofill</div>
+    <nav class="tabs" aria-label="Pages">
+      <a href="page.html" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3.25"/><path d="M3.5 17c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5"/></svg>Profile</a>
+      <a href="applications.html"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="6" width="14.5" height="10.5" rx="2"/><path d="M7 6V4.5A1.5 1.5 0 0 1 8.5 3h3A1.5 1.5 0 0 1 13 4.5V6M2.75 10.5h14.5"/></svg>Applications<span id="due" class="count" hidden></span></a>
+    </nav>
+    <p id="status" role="status">Saved only in this browser</p>
+  </header>
+  <div class="layout">
   <aside>
-    <div class="pages"><strong>Profile</strong><a href="applications.html">Applications</a></div>
     <h1>Your job profile</h1>
+    <div id="progress" aria-hidden="true"></div>
     <p id="summary"></p>
     <nav aria-label="Sections">
       <a href="#personal">Personal details<span></span></a>
@@ -23,7 +32,6 @@
       <a href="#pictures">Photo and signature<span></span></a>
       <a href="#backup">Backup</a>
     </nav>
-    <p id="status" role="status">Saved only in this browser</p>
   </aside>
   <main>
     <section id="personal" aria-labelledby="personal-title">
@@ -66,6 +74,7 @@
       </div>
     </section>
   </main>
+  </div>
   <script type="module" src="page.js"></script>
 </body>
 </html>

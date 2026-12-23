@@ -138,9 +138,11 @@ async function firefox(dir: string, headless: boolean): Promise<Started> {
       if (found) return found.context;
       await Bun.sleep(100);
     }
-    throw new Error(`${url} is not open`);
+    throw new Error(`${url} is not open. Open: ${(await send('browsingContext.getTree', { maxDepth: 0 })).contexts.map((c: { url: string }) => c.url).join(', ')}`);
   };
   await send('webExtension.install', { extensionData: { type: 'path', path: resolve('dist/firefox') } });
+  // The profile page opens on install, in the current tab if that one is empty. Wait for it, so no test loads another page over it.
+  await tab(`moz-extension://${uuid}/page.html`);
   return {
     child,
     extension: `moz-extension://${uuid}`,

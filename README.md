@@ -22,6 +22,8 @@ Run `bun install && bun run build`, or download a zip from GitHub and unzip it.
 
 **Photo and signature.** Crop them once on the profile page and make the background white. They are saved at Bangladesh Bank's sizes (600 × 600 and 300 × 80) and resized to 300 × 300 or whatever size an upload page states.
 
+**Documents.** Filling a form saves the circular with the application. After you submit, saving your User ID also saves the unpaid applicant's copy when the page offers it as a PDF. You can add any PDF yourself. Files are named like `NDR - Assistant Director - Applicant copy - AB12CD34.pdf`.
+
 **Applications.** Every form you fill is added to a list with its closing time. Set the status as you go. You get a notification 48 hours and 12 hours before something is due, while the browser is open.
 
 ## Update
@@ -30,7 +32,7 @@ Save a backup from the profile page first. Then replace the files in the same fo
 
 ## Privacy
 
-Your details stay in the browser's extension storage, unencrypted. Nothing is sent anywhere except by the forms you submit. The extension only runs on Teletalk pages. It also asks for alarms and notifications, for reminders. This repository is public, so never commit a profile backup.
+Your details stay in the browser's extension storage, unencrypted. Nothing is sent anywhere except by the forms you submit. The extension only runs on Teletalk pages. It also asks for alarms and notifications, for reminders, and for storage space, for your documents. Backups include your documents, pictures and ID numbers. This repository is public, so never commit a profile backup.
 
 ## Develop
 
