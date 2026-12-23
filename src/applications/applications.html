@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your applications</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <aside>
+    <div class="pages"><a href="page.html">Profile</a><strong>Applications</strong></div>
+    <h1>Your applications</h1>
+    <p id="summary"></p>
+    <p id="status" role="status">Saved only in this browser</p>
+  </aside>
+  <main>
+    <section aria-label="Applications">
+      <div class="toolbar">
+        <p class="lead">Forms you fill are added here. You get a reminder when something is due within 48 hours.</p>
+        <button type="button" id="add">Add another application</button>
+      </div>
+      <div class="body" id="list"></div>
+    </section>
+  </main>
+  <script type="module" src="applications.js"></script>
+</body>
+</html>

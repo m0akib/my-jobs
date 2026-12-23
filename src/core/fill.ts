@@ -16,6 +16,7 @@ export function labelOf(el: HTMLElement): string {
 
 /** Sets values the way a person would, so the page's own change handlers run. */
 export class Filler {
+  readonly reviewing: boolean = false;
   readonly issues: Issue[] = [];
   readonly filled = new Set<Control>();
   private root: ParentNode;
@@ -33,7 +34,7 @@ export class Filler {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  private done(el: Control, label?: string) {
+  protected done(el: Control, label?: string) {
     this.filled.add(el);
     el.setAttribute(FILLED, '');
     if (!el.validity.valid) this.issue(el, el.validationMessage || 'The form does not accept this value', label);
@@ -78,5 +79,40 @@ export class Filler {
 
   toggle(el: Control | null, on: boolean) {
     if (el instanceof HTMLInputElement && !el.disabled && el.checked !== on) el.click();
+  }
+}
+
+/** Walks the same fields as the Filler, but only compares them. */
+export class Checker extends Filler {
+  override readonly reviewing = true;
+  private same(el: Control, a: string, b: string) {
+    if (el.type === 'number' && a && b) return Number(a) === Number(b);
+    // Teletalk capitalises names when it validates the form.
+    return a.trim().toLowerCase() === b.trim().toLowerCase();
+  }
+  private differs(el: Control, shown: string, wanted: string, label?: string) {
+    this.issue(el, shown ? `The form has "${shown}". Your profile has "${wanted}".` : `Empty here. Your profile has "${wanted}".`, label);
+  }
+  private skip = (el: Control | null, value: string) => !el || !value || !isVisible(el) || (el.disabled && !el.value);
+
+  override text(el: Control | null, value: string, label?: string) {
+    if (this.skip(el, value)) return;
+    if (this.same(el!, el!.value, value)) this.filled.add(el!);
+    else this.differs(el!, el!.value, value, label);
+  }
+  override async select(el: Control | null, value: string, other?: () => Control | null) {
+    if (this.skip(el, value)) return;
+    if (!(el instanceof HTMLSelectElement)) return this.text(el, value);
+    const options = [...el.options];
+    const index = findOption(options, value);
+    if (index >= 0 && options[index].value === el.value) return void this.filled.add(el);
+    const box = index < 0 ? other?.() : null;
+    if (box && isVisible(box)) return this.text(box, value, labelOf(el));
+    this.differs(el, el.value && el.selectedOptions[0].text.trim(), value);
+  }
+  override toggle(el: Control | null, on: boolean) {
+    if (el instanceof HTMLInputElement && !el.disabled && el.checked !== on) {
+      this.issue(el, on ? 'Not ticked, but your profile has details for it' : 'Ticked, but not in your profile');
+    }
   }
 }

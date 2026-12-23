@@ -5,16 +5,24 @@
   <title>Job Form Autofill</title>
   <link rel="stylesheet" href="ui.css">
   <style>
-    body { width: 300px; padding: 20px; display: grid; gap: 16px; background: var(--surface); }
+    body { width: 320px; padding: 20px; display: grid; gap: 16px; background: var(--surface); }
     h1 { font-size: 17px; margin-bottom: 4px; }
     p { color: var(--soft); }
     .actions { display: grid; gap: 8px; }
+    ul { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--line); }
+    li { padding: 10px 0; }
+    li + li { border-top: 1px solid var(--line); }
+    li strong { display: block; }
+    li span { font-size: 14px; color: var(--soft); }
+    li span.soon { color: var(--error); font-weight: 600; }
   </style>
 </head>
 <body>
   <div role="status"><h1 id="title"></h1><p id="text"></p></div>
+  <button type="button" id="fill" class="primary" hidden>Fill this form</button>
+  <ul id="next" aria-label="Next steps" hidden></ul>
   <div class="actions">
-    <button type="button" id="fill" class="primary" hidden>Fill this form</button>
+    <button type="button" id="applications">See your applications</button>
     <button type="button" id="edit">Edit your details</button>
   </div>
   <script type="module" src="popup.js"></script>

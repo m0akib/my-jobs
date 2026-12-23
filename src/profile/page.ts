@@ -1,3 +1,6 @@
+import { readApplications } from '../core/applications.ts';
+import { readImages, type Images } from '../core/image.ts';
+import { imageCard } from './image-editor.ts';
 import { field, h, type Field, type FieldOptions, type TextKeys } from './fields.ts';
 import {
   emptyJob, isBangla, isGpa, needsQuotaDetails, options, readAnswers, readProfile, subjectsFor,
@@ -6,6 +9,7 @@ import {
 
 let profile: Profile;
 let answers: Answers;
+let images: Images;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // Saving -------------------------------------------------------------------
@@ -18,7 +22,7 @@ async function save() {
   clearTimeout(timer);
   timer = undefined;
   try {
-    await chrome.storage.local.set({ profile, answers });
+    await chrome.storage.local.set({ profile, answers, images });
     status('All changes saved');
   } catch {
     status('Not saved. Reload this page and try again.', true);
@@ -221,9 +225,21 @@ function render() {
   refresh();
 }
 
+function renderImages() {
+  const badge = document.querySelector<HTMLElement>('nav a[href="#pictures"] span')!;
+  const mark = () => {
+    badge.textContent = images.photo && images.signature ? 'Done' : '';
+    badge.classList.add('done');
+  };
+  const cards = (['photo', 'signature'] as const).map((kind) => imageCard(kind, images, async () => { mark(); await save(); }, (problem) => status(problem, true)));
+  $('pictures').querySelector('.body')!.replaceChildren(...cards);
+  mark();
+}
+
 // Backup -------------------------------------------------------------------
-$('export').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ profile, answers }, null, 2)], { type: 'application/json' }));
+$('export').addEventListener('click', async () => {
+  const { applications } = await chrome.storage.local.get(['applications']);
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ profile, answers, images, applications: readApplications(applications) }, null, 2)], { type: 'application/json' }));
   h('a', { href: url, download: 'job-profile.json' }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -236,10 +252,14 @@ $('file').addEventListener('change', async () => {
   try {
     const raw = JSON.parse(await file.text());
     if (raw?.profile?.version !== 1) throw new Error('not a profile');
-    if (!confirm('Replace everything on this page with the backup?')) return;
+    if (!confirm('Replace your saved details and applications with this backup?')) return;
     profile = readProfile(raw.profile);
     answers = readAnswers(raw.answers);
+    // Backups from version 0.1 have no pictures or applications, so those are kept.
+    if (raw.images) images = readImages(raw.images);
+    if (raw.applications) await chrome.storage.local.set({ applications: readApplications(raw.applications) });
     render();
+    renderImages();
     await save();
   } catch {
     status('That file isn’t a profile backup. Choose a file saved from this page.', true);
@@ -261,8 +281,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   answers = next;
   render();
 });
-const stored = await chrome.storage.local.get(['profile', 'answers']);
+const stored = await chrome.storage.local.get(['profile', 'answers', 'images']);
 profile = readProfile(stored.profile);
 answers = readAnswers(stored.answers);
+images = readImages(stored.images);
 render();
+renderImages();
 document.querySelectorAll('main section').forEach((s) => spy.observe(s));

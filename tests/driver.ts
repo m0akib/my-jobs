@@ -127,7 +127,11 @@ async function firefox(dir: string, headless: boolean): Promise<Started> {
       await send('browsingContext.navigate', { context, url, wait: 'complete' });
       return context;
     }
-    // Firefox won't navigate to extension pages, but the extension opens its profile page when installed.
+    // Firefox won't navigate to extension pages. The extension opens its profile page when installed, and that can open the rest.
+    if (!url.endsWith('/page.html')) {
+      const context = await tab(`${new URL(url).protocol}//${new URL(url).host}/page.html`);
+      await send('script.evaluate', { expression: `chrome.tabs.create({ url: ${JSON.stringify(url)} }).then(() => 0)`, target: { context }, awaitPromise: true });
+    }
     for (let i = 0; i < 100; i++) {
       const { contexts } = await send('browsingContext.getTree', { maxDepth: 0 });
       const found = contexts.find((c: { url: string }) => c.url === url);

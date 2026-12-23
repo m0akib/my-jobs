@@ -1,4 +1,6 @@
-import { Filler, isControl, isVisible, labelOf, type Control, type Issue } from '../core/fill.ts';
+import type { Post } from '../core/eligibility.ts';
+import { Checker, Filler, isControl, isVisible, labelOf, type Control, type Issue } from '../core/fill.ts';
+import { TELETALK, type ImageKind, type Size } from '../core/image.ts';
 import { normalize } from '../core/match.ts';
 import { isBangla, isGpa, type Address, type Answers, type Job, type Level, type Profile } from '../profile/schema.ts';
 
@@ -11,8 +13,11 @@ export function findForm(): HTMLFormElement | null {
 /** Left to the person: proof they are human, and their own declaration. */
 const PERSONAL = ['captcha', 'agree'];
 
-export async function fill(form: HTMLFormElement, profile: Profile, answers: Answers): Promise<Report> {
-  const f = new Filler(form);
+export const fill = (form: HTMLFormElement, profile: Profile, answers: Answers) => walk(new Filler(form), form, profile, answers);
+/** Compares the form with the profile without changing anything. */
+export const review = (form: HTMLFormElement, profile: Profile, answers: Answers) => walk(new Checker(form), form, profile, answers);
+
+async function walk(f: Filler, form: HTMLFormElement, profile: Profile, answers: Answers): Promise<Report> {
   await personal(f, profile);
   await addresses(f, profile);
   for (const level of ['ssc', 'hsc', 'gra', 'mas'] as const) await education(f, form, level, profile);
@@ -22,7 +27,9 @@ export async function fill(form: HTMLFormElement, profile: Profile, answers: Ans
   const reported = new Set(f.issues.map((i) => i.el));
   for (const el of form.elements) {
     if (!isControl(el) || !el.name || el.type === 'hidden' || PERSONAL.includes(el.name)) continue;
-    if (el.required && !el.disabled && !el.value && isVisible(el) && !reported.has(el)) f.issue(el, 'Still empty');
+    if (el.disabled || !isVisible(el) || reported.has(el)) continue;
+    if (el.required && !el.value) f.issue(el, 'Still empty');
+    else if (f.reviewing && !el.validity.valid) f.issue(el, el.validationMessage);
   }
   return { filled: f.filled.size, issues: f.issues, questions: questionGroups(form).length };
 }
@@ -59,7 +66,7 @@ async function personal(f: Filler, { personal: p }: Profile) {
 
 async function addresses(f: Filler, p: Profile) {
   // "Same as present" locks the permanent fields and raises alerts, so both are filled in full instead.
-  f.toggle(f.find('same_as_present'), false);
+  if (!f.reviewing) f.toggle(f.find('same_as_present'), false);
   const one = async (prefix: string, a: Address) => {
     f.text(f.find(`${prefix}_careof`), a.careOf);
     f.text(f.find(`${prefix}_village`), a.village);
@@ -101,7 +108,7 @@ async function jobs(f: Filler, form: HTMLFormElement, list: Job[]) {
   f.toggle(f.find('if_applicable_exp'), true);
   const rows = () => [...form.querySelectorAll<HTMLElement>('.jobExpTemplate')];
   const add = form.querySelector<HTMLElement>('#addNewJob');
-  while (add && rows().length < list.length) {
+  while (add && !f.reviewing && rows().length < list.length) {
     const before = rows().length;
     add.click();
     if (rows().length === before) break;
@@ -120,9 +127,11 @@ async function jobs(f: Filler, form: HTMLFormElement, list: Job[]) {
     f.text(get('organization'), job.organization);
     f.text(get('designation'), job.designation);
     f.text(get('office_address'), job.address);
-    f.text(get('job_start_date'), job.start);
+    f.text(get('job_start_date'), job.start, 'Job start date');
     f.toggle(get('currently_working'), job.current);
-    f.text(get('job_end_date'), job.current ? today() : job.end);
+    // For a current job the page sets and locks the end date itself.
+    if (!job.current) f.text(get('job_end_date'), job.end, 'Job end date');
+    else if (!f.reviewing) f.text(get('job_end_date'), today(), 'Job end date');
     f.text(get('last_salary'), job.salary);
     f.text(get('job_description'), job.description);
   }
@@ -156,4 +165,72 @@ export function readQuestions(form: HTMLFormElement): Answers {
     if (Object.keys(parts).length) out[text] = parts;
   }
   return out;
+}
+
+/** Reads the post's own rules, which the page keeps in an inline script. */
+export function readPost(form: HTMLFormElement): Post | null {
+  const scripts = [...document.scripts].filter((s) => !s.src).map((s) => s.text);
+  const variable = (name: string): any => {
+    const pattern = new RegExp(`\\b${name}\\s*=\\s*([\\[{].*?[\\]}])\\s*;\\s*(?:\\n|$)`, 's');
+    for (const text of scripts) {
+      const found = text.match(pattern);
+      if (found) try { return JSON.parse(found[1]); } catch { /* Not plain data, so not usable. */ }
+    }
+  };
+  const info = variable('postInfo');
+  if (!info || typeof info !== 'object') return null;
+  const hidden = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value ?? '';
+  const date = (value: unknown) => (/^\d{4}-\d\d-\d\d/.test(String(value)) ? String(value).slice(0, 10) : '');
+  const codes = (value: unknown) => String(value ?? '').split(',').map((c) => c.trim()).filter(Boolean).map(Number);
+  const thanas: { thana_code: number; thana: string }[] = variable('upazilaThanaList') ?? [];
+  const upazilas = (value: unknown) => {
+    const wanted = codes(value);
+    return thanas.filter((t) => wanted.includes(Number(t.thana_code))).map((t) => t.thana);
+  };
+  const limited = info.allowed_div_list || info.allowed_dist_list || info.disallowed_dist_list;
+  const districts: { dist_name: string }[] | undefined = limited && variable('permDistrictList');
+  const allowed = upazilas(info.allowed_upazila_list);
+  const heading = [...document.querySelectorAll('.org-details h1, .org-details h3')].map((el) => el.textContent?.trim()).find(Boolean);
+  const short = String(info.short_name ?? '');
+  return {
+    code: String(info.post_code ?? hidden('post_code')),
+    name: String(info.post_name ?? hidden('post_name')),
+    organization: heading ? (short ? `${heading} (${short})` : heading) : short,
+    reference: String(info.ad_ref_no ?? ''),
+    closes: String(info.app_end_time ?? '').replace(' ', 'T').slice(0, 16),
+    minAge: Number(info.min_age) || 0, maxAge: Number(info.max_age) || 0,
+    quotaAge: Number(info.quota_age) || 0, departmentAge: Number(info.dept_age) || 0,
+    ageOn: date(info.age_calculate_date), ageOnRelaxed: date(info.age_calculate_date_covid),
+    required: ['jsc', 'ssc', 'hsc', 'gra', 'mas', 'mph', 'phd'].filter((l) => Number(info[`${l}_active`]) === 1 && Number(info[`${l}_required`]) === 1),
+    experienceRequired: Number(info.job_exp_required) === 1, experienceYears: Number(info.min_job_exp_year) || 0,
+    districts: districts ? districts.map((d) => d.dist_name) : null,
+    upazilas: allowed.length ? allowed : null, blockedUpazilas: upazilas(info.disallowed_upazila_list),
+    extraRules: (variable('postEdu') ?? []).length > 0,
+  };
+}
+
+export interface Upload { input: HTMLInputElement; kind: ImageKind; size: Size }
+/** Photo and signature uploads, with the size written beside them if there is one. */
+export function findUploads(): Upload[] {
+  const found: Upload[] = [];
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[type="file"]')) {
+    const area = input.closest('.form-group, tr, fieldset, .row') ?? input.parentElement ?? input;
+    const own = `${input.name} ${input.id} ${input.labels?.[0]?.textContent ?? ''}`;
+    const kindOf = (text: string): ImageKind | null =>
+      /sign|স্বাক্ষর/i.test(text) ? 'signature' : /photo|image|picture|ছবি/i.test(text) ? 'photo' : null;
+    const kind = kindOf(own) ?? kindOf(area.textContent ?? '');
+    if (!kind || found.some((u) => u.kind === kind)) continue;
+    const text = area.querySelectorAll('input[type="file"]').length === 1 ? (area.textContent ?? '') : '';
+    const pixels = text.match(/(\d{2,4})\s*(?:px|pixels?)?\s*[x×*]\s*(\d{2,4})/i);
+    const kb = text.match(/(\d{2,4})\s*kb/i);
+    const size = { ...TELETALK[kind] };
+    if (pixels) [size.width, size.height] = [Number(pixels[1]), Number(pixels[2])];
+    if (kb) size.maxKb = Number(kb[1]);
+    found.push({ input, kind, size });
+  }
+  return found;
+}
+/** Teletalk shows the User ID once, on the page after submitting. */
+export function findUserId(): string {
+  return document.body.innerText.match(/User\s*ID\s*[:\-–]\s*([A-Z0-9]{6,12})\b/)?.[1] ?? '';
 }
