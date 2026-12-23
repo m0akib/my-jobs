@@ -24,7 +24,7 @@ Both builds share one codebase (TypeScript 7, Manifest V3) with no runtime libra
 
 ## What the Teletalk form needs
 
-Based on one live form (`ndr.teletalk.com.bd`, December 2026). Other organisations' forms are expected to share this structure; phase 2 checks that.
+Based on eight live blank forms from four organisations (NDR, BBS, DPHE and CCB, December 2026). They share the same field names. Posts differ in which sections are active or optional.
 
 - **Fields** have stable names such as `name`, `father_bn`, `ssc_roll` and `gra_institute`.
 - **Order matters.** District loads upazila; SSC, HSC and graduation exam load group or subject. The lists are already in the page.
@@ -69,7 +69,7 @@ Merging to `main` syncs the repository to GitHub, where GitHub Actions runs:
 ## Phases
 
 1. **Teletalk:** profile page, all sections of the form above, several jobs, report panel, tests, both builds and the GitHub Actions workflow.
-2. **More Teletalk forms:** check other organisations and add sections such as JSC, MPhil and PhD. Confirm the photo upload and User ID pages, which are built from guesses until a real one has been seen.
+2. **More Teletalk forms:** four organisations are checked. Still to do: sections such as JSC, MPhil and PhD, once a form that uses them is open. Confirm the photo upload and User ID pages, which are built from guesses until a real one has been seen.
 3. **Bangladesh Bank eRecruitment:** a new adapter, after inspecting its form.
 4. **Other sites:** match fields by label, with a preview before filling.
 

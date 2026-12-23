@@ -1,4 +1,5 @@
 node_modules/
 dist/
+site/images/
 # Exported profiles hold personal data. This repository is public.
 job-profile*.json

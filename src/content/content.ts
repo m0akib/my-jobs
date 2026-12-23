@@ -1,4 +1,4 @@
-import { fill, findCircular, findDocuments, findForm, findUploads, findUserId, readPost, readQuestions, review, type Link, type Report } from '../adapters/teletalk.ts';
+import { circularOn, fill, findCircular, findDocuments, findForm, findUploads, findUserId, readPost, readQuestions, review, type Link, type Report } from '../adapters/teletalk.ts';
 import { emptyApplication, readApplications, type Application } from '../core/applications.ts';
 import { hoursFromNow } from '../core/dates.ts';
 import { eligibility } from '../core/eligibility.ts';
@@ -69,7 +69,7 @@ async function load() {
 }
 
 let busy = false;
-async function run() {
+async function run(replace = false) {
   if (busy || !host.isConnected || start.hidden) return;
   busy = start.disabled = true;
   start.textContent = form ? 'Filling…' : 'Working…';
@@ -77,13 +77,14 @@ async function run() {
     if (!form) return await (hasUploads() ? addPictures() : saveDocuments());
     const saved = await load();
     if (!saved) return show('Add your details first', [editDetails()]);
-    const result = await fill(form, saved.profile, saved.answers);
+    const result = await fill(form, saved.profile, saved.answers, replace);
     label = 'Fill again';
     const tracked = await track();
     const listLink = button('Saved to your applications. See the list', openList, 'link');
     // The form is ready to use while the circular is fetched.
     if (tracked) void keepCircular(tracked).then((kept) => { if (kept) listLink.textContent = 'Saved to your applications with the circular. See the list'; });
     report(`Filled ${result.filled} ${result.filled === 1 ? 'field' : 'fields'}`, result, [
+      ...(result.kept ? [button(result.kept === 1 ? 'Use my profile for the kept field' : `Use my profile for the ${result.kept} kept fields`, () => void run(true), 'wide replace')] : []),
       ...(result.questions ? [rememberButton()] : []),
       button('Check before submitting', () => void check(), 'wide'),
       ...(tracked ? [listLink] : []),
@@ -181,10 +182,13 @@ async function store(app: Application, { kind, url, fields }: Link): Promise<boo
 }
 const savedKeys = async () => new Set((await chrome.runtime.sendMessage({ type: 'document-keys' })) as string[]);
 
+/** The circular's own number, saved as the last part of the id of applications made here. */
+const referenceOf = (app: Application) => app.id.split('|').slice(2).join('|');
+
 async function keepCircular(app: Application): Promise<boolean> {
   try {
     if ((await savedKeys()).has(keyOf(app.id, 'circular'))) return true;
-    const link = await findCircular();
+    const link = await findCircular(referenceOf(app));
     return !!link && (await store(app, link));
   } catch (error) {
     console.warn('Job Form Autofill: the circular was not saved.', error);
@@ -195,16 +199,20 @@ async function keepCircular(app: Application): Promise<boolean> {
 /** Documents on this page that an application is still missing. */
 async function missingDocuments(): Promise<{ app: Application; link: Link }[]> {
   const links = findDocuments(document, location.href);
-  if (!links.length) return [];
+  if (!links.length && !document.querySelector('a[href*=".pdf" i]')) return [];
   const [apps, saved] = [await onThisSite(), await savedKeys()];
   const text = document.body.innerText;
-  return links.flatMap((link) => {
-    const open = apps.filter((a) => !saved.has(keyOf(a.id, link.kind)));
-    // Everyone shares a circular. Copies and admit cards belong to the User ID on the page.
-    const mine = open.filter((a) => a.userId && text.includes(a.userId));
-    const targets = link.kind === 'circular' ? open : mine.length ? mine : apps.length === 1 ? open : [];
-    return targets.map((app) => ({ app, link }));
+  const circulars = apps.filter((a) => !saved.has(keyOf(a.id, 'circular'))).flatMap((app) => {
+    const link = circularOn(document, location.href, referenceOf(app));
+    return link ? [{ app, link }] : [];
   });
+  return circulars.concat(links.flatMap((link) => {
+    const open = apps.filter((a) => !saved.has(keyOf(a.id, link.kind)));
+    // Copies and admit cards belong to the User ID on the page.
+    const mine = open.filter((a) => a.userId && text.includes(a.userId));
+    const targets = mine.length ? mine : apps.length === 1 ? open : [];
+    return targets.map((app) => ({ app, link }));
+  }));
 }
 async function saveDocuments() {
   const done: string[] = [], failed: string[] = [];

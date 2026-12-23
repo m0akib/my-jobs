@@ -32,6 +32,6 @@ for (const [browser, manifest] of Object.entries(manifests)) {
   if (!pages.success || !scripts.success) throw new Error('Build failed');
   await $`mkdir -p ${out}/icons && cp LICENSE ${out}/ && cp src/icons/*.png ${out}/icons/ && cp src/ui.css src/profile/page.html src/profile/page.css src/popup/popup.html src/applications/applications.html src/applications/applications.css ${out}/`;
   await Bun.write(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
-  await $`cd ${out} && zip -qr ../job-form-autofill-${browser}-${version}.zip .`;
+  await $`cd ${out} && zip -qr ../job-form-autofill-${browser}.zip .`;
 }
 console.log(`Built ${Object.keys(manifests).join(' and ')} ${version}`);

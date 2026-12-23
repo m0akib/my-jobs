@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Keeps anything you typed or chose yourself when you fill a form, and lists it beside your profile's value. One button replaces it.
+- Saves the right circular when a site has several open, by matching the reference number.
+- Says when a post doesn't offer your subject, so you may not be eligible.
+- Adds a button that deletes everything the extension has saved.
+- Checked with copies of eight real blank forms from four organizations.
+- Release files have the same name in every version, so download links always give the latest one.
+
 ## 0.2.1 (23 December 2026)
 
 - Saves the circular with each application when you fill a form.

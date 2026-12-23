@@ -41,7 +41,7 @@ const groupsFor = (level: 'ssc' | 'hsc' | 'gra', exams: string[]) => Object.from
 
 /** The rules a real page carries. `strict` makes the made-up applicant ineligible. */
 const rules = (strict: boolean) => ({
-  post_code: 110, post_name: 'Test Officer', short_name: 'TEST', ad_ref_no: strict ? 'Strict' : 'Open',
+  post_code: 110, post_name: 'Test Officer', short_name: 'TEST', ad_ref_no: strict ? 'Ref: Strict, Dated: 1 November 2026' : 'Ref: Open, Dated: 2 December 2026',
   allowed_dist_list: strict ? '40' : null, allowed_upazila_list: null, disallowed_upazila_list: null,
   // Closes tomorrow, so a reminder is due.
   app_end_time: new Date(Date.now() + 30 * 3600_000).toISOString().slice(0, 19).replace('T', ' '),
@@ -55,14 +55,17 @@ const uploadPage = page(`<h1>Upload pictures</h1><form><table><tr><td><label for
 <tr><td><label for="s">Signature (300 x 80 pixel, max 60 KB)</label></td><td><input type="file" name="signature" id="s"></td></tr></table></form>`);
 const submittedPage = page(`<h1>Application submitted</h1><p>User ID: ABCD1234</p><a href="applicantcopy.php">Download Applicant's Copy</a>
 <form method="post" action="copy.php"><input type="hidden" name="key" value="7"><button name="pdf" value="1">Applicant's Copy</button></form>`);
-const homePage = page('<a href="docs/TEST.pdf"><i></i> Advertisement <span>[Deadline]</span></a> <a href="docs/general_instructions.pdf">General Instructions</a>');
+/** Real sites can have several circulars open, listed by reference number. */
+const circularsPage = page('<ul id="circulars"><li><label><input type="radio">Ref: Strict, Dated: 1 November 2026</label> <a href="docs/OLD.pdf"><i></i></a></li><li><label><input type="radio">Ref: Open, Dated: 2 December 2026</label> <a href="docs/TEST.pdf"><i></i></a></li></ul>');
+const homePage = page('<div class="form-group"><a href="docs/OLD.pdf"><i></i> Advertisement Ref: Strict, Dated: 1 November 2026</a></div> <div class="form-group"><a href="docs/TEST.pdf"><i></i> Advertisement Ref: Open, Dated: 2 December 2026</a></div> <div class="form-group"><a href="docs/general_instructions.pdf">General Instructions</a></div>');
 const pdf = (text: string) => new Response(`%PDF-1.4\n%${text}`, { headers: { 'content-type': 'application/pdf' } });
 
 export async function respond(request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/docs/TEST.pdf') return pdf('circular');
+  if (url.pathname === '/docs/OLD.pdf') return pdf('another circular');
   if (url.pathname === '/copy.php') return (await request.text()) === 'key=7&pdf=1' ? pdf('copy') : new Response('wrong', { status: 400 });
-  const html = url.pathname === '/upload.php' ? uploadPage : url.pathname === '/submitted.php' ? submittedPage : url.pathname === '/' ? homePage : formPage(url.searchParams.has('strict'));
+  const html = url.pathname === '/upload.php' ? uploadPage : url.pathname === '/submitted.php' ? submittedPage : url.pathname === '/' ? homePage : url.pathname === '/circulars.php' ? circularsPage : formPage(url.searchParams.has('strict'));
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 

@@ -3,6 +3,7 @@ interface ExtensionEvent<F extends (...args: never[]) => unknown> { addListener(
 declare const chrome: {
   storage: {
     local: {
+      clear(): Promise<void>;
       get(keys: string[]): Promise<Record<string, unknown>>;
       set(items: Record<string, unknown>): Promise<void>;
     };

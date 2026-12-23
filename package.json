@@ -1,6 +1,6 @@
 {
   "name": "job-form-autofill",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Browser extension that fills Teletalk job application forms from details you save once",
   "license": "MIT",
   "author": "m0akib",

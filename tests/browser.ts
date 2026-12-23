@@ -105,6 +105,17 @@ try {
   if (shots) await next.screenshot(`${shots}/${name}-review.png`);
   same((await next.run<Record<string, unknown>>(readForm)).father, 'Wrong Name', 'checking must not change the form');
 
+  // Filling again keeps what a person typed or chose, until they ask to replace it.
+  await next.run(`(() => { const u = document.getElementById('present_upazila'); u.selectedIndex = [...u.options].findIndex((o) => o.value && o.text !== 'Adamdighi'); u.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const chosen = (await next.run<Record<string, unknown>>(readForm)).present_upazila;
+  const again = (await next.run<Result>(clickFill)).issues;
+  const kept = await next.run<Record<string, unknown>>(readForm);
+  same([kept.father, kept.ssc_result, kept.present_upazila, kept.present_post], ['Wrong Name', '4.80', chosen, 'Adamdighi']);
+  same(again.filter(([, reason]) => reason.startsWith('Kept')).length, 3);
+  await next.run(`(async () => { ${panel}.querySelector('.replace').click(); await new Promise((r) => setTimeout(r, 1500)); })()`);
+  const replaced = await next.run<Record<string, unknown>>(readForm);
+  same([replaced.father, replaced.ssc_result, replaced.present_upazila], ['Test Father', '4.88', 'Adamdighi']);
+
   // Eligibility problems show before filling.
   const strict = await browser.open(`${url}?strict`);
   same(await strict.run(verdict), '3 eligibility problems');
@@ -176,6 +187,11 @@ try {
   })))`);
   await Bun.sleep(1500);
   same((await viaPopup.run<Record<string, unknown>>(readForm)).gra_institute_other, 'Test University Not Listed');
+  // Deleting leaves nothing behind.
+  await profile.run(`(() => { window.confirm = () => true; document.getElementById('erase').click(); })()`);
+  await Bun.sleep(1500);
+  same(await profile.run('chrome.storage.local.get(null).then((all) => Object.keys(all).filter((k) => k !== "reminded"))'), []);
+  same(await profile.run(files), []);
   console.log(`${name}: passed (${first.title.toLowerCase()})`);
 } finally {
   await browser.close();
