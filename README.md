@@ -19,7 +19,7 @@ Government job applications in Bangladesh often use Teletalk forms (`*.teletalk.
 ## What it does
 
 - **Fills the whole form:** personal details, addresses, education and several jobs, in English and Bangla.
-- **Shows what to check:** anything it couldn't match is listed, never guessed.
+- **Shows what to check:** anything it couldn't match is listed, never guessed. What you typed yourself is kept.
 - **Checks eligibility:** compares your profile with the form's age, district, education and experience limits.
 - **Compares before you submit:** lists every difference between the form and your profile.
 - **Prepares your photo and signature:** crops, whitens the background and resizes them.
@@ -93,10 +93,10 @@ If you load a different folder, Chrome treats it as a new extension with an empt
 
 | Part | Status |
 | --- | --- |
-| Filling a form | Tested on a copy of one real Teletalk form, and on a practice form in Chrome and Firefox |
-| Circular | Tested on a practice site built like a real Teletalk home page |
+| Filling a form | Tested in Chrome on copies of eight real blank forms from four organizations (NDR, BBS, DPHE and CCB), and on a practice form in Chrome and Firefox |
+| Circular | Matching tested on the real circular lists of the same four sites, and saving on a practice site |
 | Photo upload, User ID and applicant's copy pages | Tested on practice pages only |
-| Forms from other organizations | Expected to work, not checked yet |
+| Forms from other organizations | Expected to work, because all eight forms use the same field names |
 | Bangladesh Bank eRecruitment and other sites | [Planned](docs/PLAN.md#phases) |
 
 If a form doesn't fill correctly, [open an issue](https://github.com/m0akib/my-jobs/issues/new/choose) without personal details.
@@ -106,6 +106,7 @@ If a form doesn't fill correctly, [open an issue](https://github.com/m0akib/my-j
 - Your details stay in your browser. There is no server and no tracking, and nothing is sent except by the forms you submit.
 - They are **not encrypted**. Anyone who can use your browser profile can read them.
 - Backups include your ID numbers, pictures and documents. Keep them private.
+- **Delete everything** on the profile page removes all of it from the browser.
 
 | Permission | Why |
 | --- | --- |
@@ -124,6 +125,8 @@ You need [Bun](https://bun.sh) and `zip`, plus Chrome or Chromium and Firefox fo
 | `bun run build` | Builds both extensions into `dist/` |
 | `bun run check` | Type check, unit tests and both browser tests |
 | `bun run screenshots` | Retakes the pictures on this page (needs `ffmpeg`) |
+
+The website is plain HTML in `site/`. Vercel publishes it from `main`, using `vercel.json`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to help or add a site, and [the plan](docs/PLAN.md) for the design.
 

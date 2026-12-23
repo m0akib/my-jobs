@@ -276,6 +276,19 @@ $('file').addEventListener('change', async () => {
   }
 });
 
+$('erase').addEventListener('click', async () => {
+  if (!confirm('Delete your profile, pictures, applications and saved documents from this browser? This can’t be undone. Save a backup first if you may need them again.')) return;
+  clearTimeout(timer);
+  timer = undefined;
+  try {
+    for (const { key } of await allDocuments()) await removeDocument(key);
+    await chrome.storage.local.clear();
+    location.reload();
+  } catch {
+    status('Not everything was deleted. Try again.', true);
+  }
+});
+
 // Start --------------------------------------------------------------------
 const spy = new IntersectionObserver((entries) => {
   for (const e of entries) {

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Form Autofill: fill Teletalk job forms in one click</title>
+  <meta name="description" content="A free browser extension that remembers your details and fills Teletalk job application forms in one click. Your details stay in your browser.">
+  <meta property="og:title" content="Job Form Autofill">
+  <meta property="og:description" content="Fill Teletalk job application forms in one click.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b5c86">
+  <link rel="icon" href="images/128.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="hero">
+    <header>
+      <a class="brand" href="/"><img src="images/128.png" alt="" width="32" height="32">Job Form Autofill</a>
+      <nav aria-label="Main"><a href="#install">Install</a><a href="#privacy">Privacy</a><a href="https://github.com/m0akib/my-jobs">GitHub</a></nav>
+    </header>
+    <main id="main">
+      <div class="pitch">
+        <h1>You’ve typed your father’s name enough times.</h1>
+        <p>Save your details once. This free browser extension fills Teletalk job forms in one click, in English and <span lang="bn">বাংলা</span>.</p>
+        <div class="actions">
+          <a class="button" id="download" href="https://github.com/m0akib/my-jobs/releases/latest/download/job-form-autofill-chrome.zip">Download for Chrome or Brave</a>
+          <a class="other" id="other" href="https://github.com/m0akib/my-jobs/releases/latest/download/job-form-autofill-firefox.zip">Get it for Firefox</a>
+        </div>
+        <p class="computer">For computers. It doesn’t work in phone browsers.</p>
+      </div>
+
+      <form class="paper" id="demo" autocomplete="off" aria-labelledby="demo-title">
+        <div class="masthead"><strong id="demo-title">Application form</strong><span>Try it. Nothing you type here is sent.</span></div>
+        <div class="row"><label for="d1">Applicant’s name</label><input id="d1" data-fill="TASNIM RAHMAN"></div>
+        <div class="row"><label for="d2">Name in Bangla</label><input id="d2" lang="bn" data-fill="তাসনিম রহমান"></div>
+        <div class="row"><label for="d3">Father’s name</label><input id="d3" data-fill="ANISUR RAHMAN"></div>
+        <div class="row"><label for="d4">Mother’s name</label><input id="d4" data-fill="SHIRIN AKTER"></div>
+        <div class="row"><label for="d5">District</label><select id="d5" data-fill="Bogura"><option value="">Select</option><option>Bogura</option><option>Dhaka</option><option>Khulna</option><option>Sylhet</option></select></div>
+        <div class="row"><label for="d6">SSC roll and GPA</label><span class="pair"><input id="d6" data-fill="123456"><input aria-label="SSC GPA" data-fill="4.88"></span></div>
+        <div class="row"><label for="d7">University</label><input id="d7" data-fill="University of Rajshahi"></div>
+        <div class="row yours"><label for="d8">Verification code</label><span class="pair"><input id="d8" maxlength="5"><em>Always yours to type</em></span></div>
+        <div class="panel">
+          <p id="result" role="status">A made-up applicant is ready.</p>
+          <button type="submit" id="fill">Fill this form</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <section class="split" aria-labelledby="does">
+    <div>
+      <h2 id="does">It does the typing</h2>
+      <ul>
+        <li>Fills personal details, addresses, education and every job.</li>
+        <li>Checks the age, district and education limits before you start.</li>
+        <li>Lists anything it couldn’t match, and keeps what you typed yourself.</li>
+        <li>Crops and resizes your photo and signature.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>You make the decisions</h2>
+      <ul class="never">
+        <li>It never types the verification code.</li>
+        <li>It never ticks the declaration.</li>
+        <li>It never submits or pays.</li>
+        <li>It never guesses. If it isn’t sure, it asks you to check.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="show" aria-labelledby="after">
+    <div class="words">
+      <h2 id="after">It remembers what comes next</h2>
+      <p>Each form you fill joins a list with its closing time and fee deadline. The circular is saved with it, so you don’t have to look for it again. You get a reminder 48 hours and 12 hours before something is due, while your browser is open.</p>
+    </div>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="images/applications-dark.png">
+      <img src="images/applications-light.png" width="1280" height="813" loading="lazy" alt="Applications page showing a post with 29 hours left to pay the fee, its progress, and its saved circular and applicant’s copy">
+    </picture>
+  </section>
+
+  <section id="install" aria-labelledby="install-title">
+    <h2 id="install-title">How to install it</h2>
+    <p class="lead">It isn’t in the browser stores yet, so you add it by hand, on a computer.</p>
+    <div class="ways">
+      <div>
+        <h3>Chrome, Brave, Chromium</h3>
+        <ol>
+          <li><a href="https://github.com/m0akib/my-jobs/releases/latest/download/job-form-autofill-chrome.zip">Download the zip</a> and unzip it into a folder you’ll keep.</li>
+          <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+          <li>Choose <b>Load unpacked</b> and pick that folder.</li>
+          <li>Enter your details on the page that opens.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Firefox 140 or later</h3>
+        <ol>
+          <li><a href="https://github.com/m0akib/my-jobs/releases/latest/download/job-form-autofill-firefox.zip">Download the zip</a> and unzip it.</li>
+          <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+          <li>Choose <b>Load Temporary Add-on</b> and pick <code>manifest.json</code>.</li>
+          <li>Repeat this after restarting Firefox, which removes add-ons Mozilla hasn’t signed.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Good questions to ask first</h2>
+    <dl>
+      <div><dt>Where do my details go?</dt><dd>Nowhere. They stay in your browser. There’s no account, server or tracking, and only the forms you submit yourself send anything.</dd></div>
+      <div><dt>Are they encrypted?</dt><dd>No. Anyone who can use your browser profile can read them, so don’t install it on a shared computer. You can delete everything with one button.</dd></div>
+      <div><dt>Which forms does it fill?</dt><dd>It runs on every <code>teletalk.com.bd</code> job site. We tested it on copies of eight real blank forms from NDR, BBS, DPHE and CCB. Other Teletalk forms should work too, but always check before you submit.</dd></div>
+      <div><dt>What does it cost?</dt><dd>Nothing. The <a href="https://github.com/m0akib/my-jobs">code is public</a> under the MIT license, so anyone can check what it does.</dd></div>
+    </dl>
+  </section>
+
+  <footer>
+    <p>An independent project by <a href="https://github.com/m0akib">m0akib</a>. Not connected to Teletalk or any employer. All names shown are made up.</p>
+    <p><a href="https://github.com/m0akib/my-jobs/issues/new/choose">Report a problem</a><a href="https://github.com/m0akib/my-jobs/blob/main/CHANGELOG.md">What’s new</a></p>
+  </footer>
+  <script src="demo.js"></script>
+</body>
+</html>

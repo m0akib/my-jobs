@@ -5,7 +5,7 @@ import type { Kind } from '../core/documents.ts';
 import { normalize } from '../core/match.ts';
 import { isBangla, isGpa, type Address, type Answers, type Job, type Level, type Profile } from '../profile/schema.ts';
 
-export interface Report { filled: number; issues: Issue[]; questions: number }
+export interface Report { filled: number; kept: number; issues: Issue[]; questions: number }
 
 export function findForm(): HTMLFormElement | null {
   return document.querySelector<HTMLInputElement>('form [name="father"], form [name="ssc_exam"]')?.form ?? null;
@@ -14,7 +14,7 @@ export function findForm(): HTMLFormElement | null {
 /** Left to the person: proof they are human, and their own declaration. */
 const PERSONAL = ['captcha', 'agree'];
 
-export const fill = (form: HTMLFormElement, profile: Profile, answers: Answers) => walk(new Filler(form), form, profile, answers);
+export const fill = (form: HTMLFormElement, profile: Profile, answers: Answers, replace = false) => walk(new Filler(form, replace), form, profile, answers);
 /** Compares the form with the profile without changing anything. */
 export const review = (form: HTMLFormElement, profile: Profile, answers: Answers) => walk(new Checker(form), form, profile, answers);
 
@@ -32,7 +32,7 @@ async function walk(f: Filler, form: HTMLFormElement, profile: Profile, answers:
     if (el.required && !el.value) f.issue(el, 'Still empty');
     else if (f.reviewing && !el.validity.valid) f.issue(el, el.validationMessage);
   }
-  return { filled: f.filled.size, issues: f.issues, questions: questionGroups(form).length };
+  return { filled: f.filled.size, kept: f.kept, issues: f.issues, questions: questionGroups(form).length };
 }
 
 async function personal(f: Filler, { personal: p }: Profile) {
@@ -90,7 +90,7 @@ async function education(f: Filler, form: HTMLFormElement, level: Level, profile
   const subject = `${level}_${school ? 'group' : 'subject'}`;
   const place = `${level}_${school ? 'board' : 'institute'}`;
   await f.select(f.find(`${level}_exam`), e.exam);
-  await f.select(f.find(subject), e.subject, () => f.find(`${subject}_other`));
+  await f.select(f.find(subject), e.subject, () => f.find(`${subject}_other`), `This post doesn’t offer "${e.subject}", so you may not be eligible. Check the circular.`);
   await f.select(f.find(place), e.place, () => f.find(`${place}_other`));
   f.text(f.find(`${level}_roll`), e.roll);
   await f.select(f.find(`${level}_result_type`), e.resultType);
@@ -238,7 +238,7 @@ export function findUserId(): string {
 
 /** `fields` is set when the file comes from a button that posts hidden values, such as the unpaid applicant's copy. */
 export interface Link { kind: Kind; url: string; fields?: string }
-/** PDFs a page links to or shows. Links without ".pdf" are only guesses, so the file itself is checked later. */
+/** Applicant's copies and admit cards a page links to or shows. Links without ".pdf" are only guesses, so the file itself is checked later. */
 export function findDocuments(page: Document, base: string): Link[] {
   const found: Link[] = [];
   const add = (address: string | null | undefined, text: string, fields?: string) => {
@@ -250,8 +250,7 @@ export function findDocuments(page: Document, base: string): Link[] {
     const pdf = /\.pdf$/i.test(url.pathname);
     // A bare "applicantcopy.php" is the login page, not a file.
     if (/instruction|নির্দেশ/i.test(about) || (!pdf && !url.search && !fields)) return;
-    const kind: Kind | null = /applicant.{0,3}\s*copy/i.test(about) ? 'copy' : /admit\s*card/i.test(about) ? 'admit'
-      : pdf && /advert|circular|বিজ্ঞপ্তি/i.test(about) ? 'circular' : null;
+    const kind: Kind | null = /applicant.{0,3}\s*copy/i.test(about) ? 'copy' : /admit\s*card/i.test(about) ? 'admit' : null;
     if (kind && !found.some((f) => f.kind === kind)) found.push({ kind, url: url.href, ...(fields && { fields }) });
   };
   for (const a of page.querySelectorAll('a[href]')) add(a.getAttribute('href'), a.textContent ?? '');
@@ -272,9 +271,31 @@ export function findDocuments(page: Document, base: string): Link[] {
   for (const el of page.querySelectorAll('iframe[src], embed[src], object[data]')) add(el.getAttribute('src') ?? el.getAttribute('data'), new URL(base).pathname);
   return found;
 }
-/** The circular is linked from the site's home page. */
-export async function findCircular(): Promise<Link | undefined> {
-  const response = await fetch(new URL('./', location.href), { credentials: 'same-origin' });
-  if (!response.ok) return undefined;
-  return findDocuments(new DOMParser().parseFromString(await response.text(), 'text/html'), response.url).find((d) => d.kind === 'circular');
+/**
+ * The circular an application belongs to. A site can have several open at once, so the reference must match,
+ * unless the page only has one.
+ */
+export function circularOn(page: Document, base: string, reference: string): Link | undefined {
+  const found = new Map<string, string>();
+  for (const a of page.querySelectorAll('a[href]')) {
+    let url: URL;
+    try { url = new URL(a.getAttribute('href')!, base); } catch { continue; }
+    if (url.hostname !== location.hostname || !/^https?:$/.test(url.protocol) || !/\.pdf$/i.test(url.pathname)) continue;
+    const text = a.closest('li, tr, .form-group')?.textContent ?? a.textContent ?? '';
+    if (/instruction|নির্দেশ/i.test(`${text} ${url.pathname}`)) continue;
+    if (a.closest('#circulars') || /advert|circular|বিজ্ঞপ্তি/i.test(`${text} ${url.pathname}`)) found.set(url.href, text);
+  }
+  const all = [...found];
+  const wanted = normalize(reference);
+  const url = (wanted && all.find(([, text]) => normalize(text).includes(wanted))?.[0]) || (all.length === 1 ? all[0][0] : '');
+  return url ? { kind: 'circular', url } : undefined;
+}
+/** Looks in the site's list of open circulars, then on its home page. */
+export async function findCircular(reference: string): Promise<Link | undefined> {
+  for (const path of ['./circulars.php', './']) {
+    const response = await fetch(new URL(path, location.href), { credentials: 'same-origin' });
+    if (!response.ok) continue;
+    const link = circularOn(new DOMParser().parseFromString(await response.text(), 'text/html'), response.url, reference);
+    if (link) return link;
+  }
 }
