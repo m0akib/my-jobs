@@ -39,11 +39,37 @@ const job = (i: number) => `<div class="jobExpTemplate">
 
 const groupsFor = (level: 'ssc' | 'hsc' | 'gra', exams: string[]) => Object.fromEntries(exams.map((e) => [e, subjects(level, e)]));
 
-export const formPage = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test application form</title><style>
+/** The rules a real page carries. `strict` makes the made-up applicant ineligible. */
+const rules = (strict: boolean) => ({
+  post_code: 110, post_name: 'Test Officer', short_name: 'TEST', ad_ref_no: strict ? 'Strict' : 'Open',
+  allowed_dist_list: strict ? '40' : null, allowed_upazila_list: null, disallowed_upazila_list: null,
+  // Closes tomorrow, so a reminder is due.
+  app_end_time: new Date(Date.now() + 30 * 3600_000).toISOString().slice(0, 19).replace('T', ' '),
+  min_age: 18, max_age: strict ? 25 : 32, quota_age: 32, dept_age: 32, age_calculate_date: '2026-11-01', age_calculate_date_covid: null,
+  ssc_active: 1, ssc_required: 1, hsc_active: 1, hsc_required: 1, gra_active: 1, gra_required: 1, mas_active: 1, mas_required: 0,
+  phd_active: strict ? 1 : 0, phd_required: strict ? 1 : 0, job_exp_active: 1, job_exp_required: 0, min_job_exp_year: strict ? 10 : 0,
+});
+const page = (body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test page</title></head><body>${body}</body></html>`;
+/** What Teletalk's later pages are expected to look like. These are guesses until one has been seen. */
+const uploadPage = page(`<h1>Upload pictures</h1><form><table><tr><td><label for="p">Photo (300 x 300 pixel, max 100 KB)</label></td><td><input type="file" name="photo" id="p"></td></tr>
+<tr><td><label for="s">Signature (300 x 80 pixel, max 60 KB)</label></td><td><input type="file" name="signature" id="s"></td></tr></table></form>`);
+const submittedPage = page('<h1>Application submitted</h1><p>User ID: ABCD1234</p>');
+
+export function respond(request: Request): Response {
+  const url = new URL(request.url);
+  const html = url.pathname === '/upload.php' ? uploadPage : url.pathname === '/submitted.php' ? submittedPage : formPage(url.searchParams.has('strict'));
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
+const formPage = (strict: boolean) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test application form</title><style>
   body { font: 14px sans-serif; max-width: 900px; margin: 24px auto; } fieldset { margin: 0 0 16px; border: 1px solid #4a9c6b; }
   legend { background: #4a9c6b; color: #fff; padding: 2px 12px; } .form-group { display: grid; grid-template-columns: 240px 1fr; gap: 12px; margin: 6px 0; }
   .form-group > label { text-align: right; } input:not([type=checkbox]), select, textarea { width: 260px; padding: 5px; } input[type=date] { width: 122px; } [hidden] { display: none; }
-</style></head><body><h1>Test application form</h1><p>This is a practice form. Nothing you enter is sent.</p>
+</style></head><body><script>
+var postInfo = ${JSON.stringify(rules(strict))};
+var postEdu = [];
+var permDistrictList = [{"div_name":"Dhaka","dist_code":40,"dist_name":"Dhaka"}];
+</script><div class="org-details"><h1></h1><h3>Test Office</h3></div><h1>Test application form</h1><p>This is a practice form. Nothing you enter is sent.</p>
 <form id="applicationForm" onsubmit="window.submitted = true; return false">
 <fieldset><legend>Basic Information</legend>
 ${[['name', "Applicant's Name"], ['father', "Father's Name"], ['mother', "Mother's Name"]].map(([n, l]) =>

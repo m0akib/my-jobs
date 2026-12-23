@@ -2,7 +2,7 @@
 
 A browser extension that stores your job application details once and fills them into Bangladeshi job application forms. Teletalk comes first, then Bangladesh Bank eRecruitment, then other sites.
 
-Status: phase 1 is built and tested against a practice form and a copy of one real form.
+Status: phase 1 is released. Version 0.2 adds the application tracker, eligibility check, photo and signature helper, and final check.
 
 ## How it works
 
@@ -42,6 +42,7 @@ src/
   adapters/   teletalk (later: erecruitment-bb, generic)
   content/    Fill button and report panel
   popup/      toolbar popup
+  applications/  list of applications and deadlines
 tests/        practice form and a made-up applicant
 ```
 
@@ -54,7 +55,7 @@ tests/        practice form and a made-up applicant
 
 - Profile data stays in the browser's extension storage. There is no server and no analytics.
 - Extension storage is not encrypted. Anyone with access to the browser profile can read it.
-- Permissions are limited to `storage` and `*.teletalk.com.bd`. Later sites are added one at a time.
+- Permissions are limited to `storage`, `alarms` and `notifications` (for reminders) and `*.teletalk.com.bd`. Later sites are added one at a time.
 - The GitHub repository is public. Never commit a real profile or an exported JSON file. Tests use made-up data and a practice form, not saved pages.
 
 ## Build and release
@@ -68,7 +69,7 @@ Merging to `main` syncs the repository to GitHub, where GitHub Actions runs:
 ## Phases
 
 1. **Teletalk:** profile page, all sections of the form above, several jobs, report panel, tests, both builds and the GitHub Actions workflow.
-2. **More Teletalk forms:** check other organisations and add sections such as JSC, MPhil and PhD. Look at the photo and signature step.
+2. **More Teletalk forms:** check other organisations and add sections such as JSC, MPhil and PhD. Confirm the photo upload and User ID pages, which are built from guesses until a real one has been seen.
 3. **Bangladesh Bank eRecruitment:** a new adapter, after inspecting its form.
 4. **Other sites:** match fields by label, with a preview before filling.
 

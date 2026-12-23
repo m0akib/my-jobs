@@ -29,3 +29,10 @@ li + li { border-top: 1px solid #e3e9ed; }
 .issue:focus-visible { outline-offset: -2px; }
 .issue span { color: #53626c; font-size: 13px; overflow-wrap: anywhere; }
 .wide { width: 100%; font-size: 14px; }
+.verdict { box-shadow: 0 4px 16px rgb(12 34 48 / .2); border-color: #1c6b45; color: #1c6b45; font-size: 14px; }
+.verdict.bad { border-color: #b0261b; color: #b0261b; }
+.plain { max-height: none; overflow: visible; border: 0; gap: 8px; }
+.plain li, .plain li + li { border: 0; font-size: 14px; }
+.plain .problem { color: #b0261b; font-weight: 500; }
+.link { border-color: transparent; font-size: 14px; padding-inline: 0; min-height: 32px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { background: none; }

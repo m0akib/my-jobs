@@ -1,7 +1,7 @@
 import { combobox } from './combobox.ts';
 
 export interface FieldOptions {
-  kind?: 'text' | 'date' | 'area' | 'number' | 'tel' | 'email';
+  kind?: 'text' | 'date' | 'datetime-local' | 'area' | 'number' | 'tel' | 'email';
   /** Makes the field a list. It may depend on other answers. */
   options?: () => string[];
   /** Allows a value that is not in the list; forms take it as "Other". */

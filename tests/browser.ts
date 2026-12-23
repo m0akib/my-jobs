@@ -1,13 +1,13 @@
 import { mkdir } from 'node:fs/promises';
 import { deepStrictEqual as same, ok } from 'node:assert';
 import { HOST, launch, type BrowserName } from './driver.ts';
-import { formPage } from './form.ts';
+import { respond } from './form.ts';
 import { enter } from './person.ts';
 
 const name = (process.argv[2] ?? 'chrome') as BrowserName;
 const shots = process.env.SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
-const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response(formPage(), { headers: { 'content-type': 'text/html' } }) });
+const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: respond });
 const browser = await launch(name);
 
 const panel = `[...document.documentElement.children].find((e) => e.shadowRoot).shadowRoot`;
@@ -42,6 +42,8 @@ try {
   if (shoot) await profile.screenshot(`${shots}/${name}-profile.png`);
 
   const form = await browser.open(url);
+  const verdict = `(async () => { await ${ready}; const el = ${panel}.querySelector('.verdict'); for (let i = 0; i < 60 && el.hidden; i++) await new Promise((r) => setTimeout(r, 50)); return el.textContent; })()`;
+  same(await form.run(verdict), 'Within this form’s limits');
   const first = await form.run<Result>(clickFill);
   if (shots) await form.screenshot(`${shots}/${name}-filled.png`);
   const unlisted = ['Board/Institute', '"Test University Not Listed" is not in the list, so it was entered as Other'];
@@ -84,10 +86,81 @@ try {
   same(await form.run(readForm), expected);
 
   // An answer given once is reused on the next form.
-  await form.run(`(async () => { document.getElementById('q1').value = '10'; ${panel}.querySelector('.wide').click(); await new Promise((r) => setTimeout(r, 300)); })()`);
+  await form.run(`(async () => { document.getElementById('q1').value = '10'; ${panel}.querySelector('.remember').click(); await new Promise((r) => setTimeout(r, 300)); })()`);
   const next = await browser.open(url);
   same((await next.run<Result>(clickFill)).issues, [unlisted]);
   same((await next.run<Record<string, unknown>>(readForm))['other_exp[0][value]'], 'Yes');
+  // Ticking the declaration compares the form with the profile.
+  const readPanel = `({ title: ${panel}.querySelector('h2').textContent, issues: [...${panel}.querySelectorAll('.issue')].map((b) => [...b.children].map((c) => c.textContent)), problems: [...${panel}.querySelectorAll('.problem')].map((e) => e.textContent) })`;
+  type Panel = Result & { problems: string[] };
+  const agree = `(async () => { const box = document.querySelector('[name=agree]'); box.checked = false; box.click(); await new Promise((r) => setTimeout(r, 500)); return ${readPanel}; })()`;
+  const clean = await next.run<Panel>(agree);
+  same(clean, { title: 'Everything matches your profile', issues: [], problems: [] });
+  await next.run(`(() => { document.getElementById('father').value = 'Wrong Name'; document.getElementById('ssc_result').value = '4.80'; document.getElementById('present_post').value = ''; })()`);
+  same((await next.run<Panel>(agree)).issues, [
+    ["Father's Name", 'The form has "Wrong Name". Your profile has "Test Father".'],
+    ['Post Office', 'Empty here. Your profile has "Adamdighi".'],
+    ['GPA', 'The form has "4.80". Your profile has "4.88".'],
+  ]);
+  if (shots) await next.screenshot(`${shots}/${name}-review.png`);
+  same((await next.run<Record<string, unknown>>(readForm)).father, 'Wrong Name', 'checking must not change the form');
+
+  // Eligibility problems show before filling.
+  const strict = await browser.open(`${url}?strict`);
+  same(await strict.run(verdict), '3 eligibility problems');
+  const reasons = await strict.run<Panel>(`(async () => { ${panel}.querySelector('.verdict').click(); await new Promise((r) => setTimeout(r, 300)); return ${readPanel}; })()`);
+  same(reasons.title, 'You may not be eligible');
+  same(reasons.problems.slice(0, 2), ['You were 27 years, 5 months and 16 days old on 1 November 2026. The limit is 25.', 'People from Bogura can’t apply for this post.']);
+  if (shots) await strict.screenshot(`${shots}/${name}-eligibility.png`);
+
+  // Filled forms are tracked once, with a reminder count on the icon.
+  const tracked = `chrome.storage.local.get(['applications']).then((s) => s.applications)`;
+  const [app, ...others] = await profile.run<Record<string, string>[]>(tracked);
+  same([app.post, app.organization, app.status, others.length], ['Test Officer', 'Test Office (TEST)', 'filled', 0]);
+  same(await profile.run('chrome.action.getBadgeText({})'), '1');
+
+  // The User ID page offers to save the ID and sets a payment date.
+  const submitted = await browser.open(url.replace('application.php', 'submitted.php'));
+  await submitted.run(`(async () => { await ${ready}; ${panel}.querySelector('.main').click(); await new Promise((r) => setTimeout(r, 500)); })()`);
+  const [paid] = await profile.run<Record<string, string>[]>(tracked);
+  same([paid.userId, paid.status, paid.payBy.length], ['ABCD1234', 'submitted', 16]);
+
+  // A picture is cropped and whitened once, then added at the size the form asks for.
+  const save = (kind: string, w: number, h: number) => `(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: ${w}, height: ${h} }), g = c.getContext('2d');
+    g.fillStyle = '#b9c4cc'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#30221a'; g.fillRect(c.width * .3, c.height * .4, c.width * .4, c.height * .6);
+    const files = new DataTransfer();
+    files.items.add(new File([await new Promise((r) => c.toBlob(r, 'image/png'))], 'x.png', { type: 'image/png' }));
+    const card = document.getElementById('image-${kind}'), input = card.querySelector('input[type=file]');
+    input.files = files.files;
+    input.dispatchEvent(new Event('change'));
+    for (let i = 0; i < 60 && !card.querySelector('canvas'); i++) await new Promise((r) => setTimeout(r, 50));
+    const white = card.querySelector('input[type=checkbox]');
+    if (!white.checked) white.click();
+    card.querySelector('.primary').click();
+    for (let i = 0; i < 60 && !card.querySelector('img'); i++) await new Promise((r) => setTimeout(r, 50));
+    const image = await createImageBitmap(await (await fetch(card.querySelector('img').src)).blob());
+    c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0);
+    return [c.width, c.height, g.getImageData(3, 3, 1, 1).data[0] > 250, g.getImageData(c.width / 2, c.height * .8, 1, 1).data[0] < 70];
+  })()`;
+  same(await profile.run(save('photo', 900, 1200)), [600, 600, true, true]);
+  same(await profile.run(save('signature', 900, 240)), [300, 80, true, true]);
+  if (shoot) await profile.screenshot(`${shots}/${name}-pictures.png`);
+  await Bun.sleep(300);
+  const upload = await browser.open(url.replace('application.php', 'upload.php'));
+  same((await upload.run<Result>(clickFill)).title, 'Pictures added');
+  same(await upload.run(`Promise.all([...document.querySelectorAll('input[type=file]')].map(async (i) => { const b = await createImageBitmap(i.files[0]); return [i.files[0].name, b.width, b.height, i.files[0].size < 60 * 1024]; }))`),
+    [['photo.jpg', 300, 300, true], ['signature.jpg', 300, 80, true]]);
+  if (shots) await upload.screenshot(`${shots}/${name}-upload.png`);
+
+  const applications = await browser.open(`${browser.extension}/applications.html`);
+  same(await applications.run(`[...document.querySelectorAll('summary strong, summary .status')].map((e) => e.textContent)`), ['Test Officer', 'Submitted, fee not paid']);
+  if (shoot) {
+    await applications.run(`document.querySelector('details').open = true`);
+    await applications.screenshot(`${shots}/${name}-applications.png`);
+  }
+
   // The toolbar popup fills through a message to the page.
   const viaPopup = await browser.open(url);
   await viaPopup.run(ready);
