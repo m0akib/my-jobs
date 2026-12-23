@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { bySoonest, emptyApplication, nextStep, readApplications } from '../src/core/applications.ts';
-import { addDays, between, localNow, show } from '../src/core/dates.ts';
+import { asPdf, fileName } from '../src/core/documents.ts';
+import { addDays, between, localNow, show, timeLeft } from '../src/core/dates.ts';
 import { eligibility, type Post } from '../src/core/eligibility.ts';
 import { whitenPhoto, whitenSignature } from '../src/core/image.ts';
 import { findOption, normalize } from '../src/core/match.ts';
@@ -117,4 +118,21 @@ test('whitening clears the wall but keeps the person and the ink', () => {
   whitenSignature(ink, 165);
   expect(ink[0]).toBe(255);
   expect(ink[4]).toBeLessThan(40);
+});
+
+test('document names are readable and safe', () => {
+  const app = { ...emptyApplication('ndr.teletalk.com.bd|110|x'), post: 'Assistant Director', organization: 'Prime Minister’s Office (NDR)', userId: 'AB12CD34' };
+  expect(fileName(app, 'circular')).toBe('NDR - Assistant Director - Circular.pdf');
+  expect(fileName(app, 'copy')).toBe('NDR - Assistant Director - Applicant copy - AB12CD34.pdf');
+  expect(fileName({ ...emptyApplication('u'), post: 'NDR' }, 'admit')).toBe('NDR - Admit card.pdf');
+  expect(fileName({ ...emptyApplication('u'), post: '../a:b/c?', organization: 'X' }, 'circular')).toBe('X - .. a b c - Circular.pdf');
+});
+test('only real PDFs are stored', async () => {
+  expect((await asPdf(new Blob(['%PDF-1.7 x'], { type: 'text/html' })))?.type).toBe('application/pdf');
+  expect(await asPdf(new Blob(['<html>login</html>'], { type: 'application/pdf' }))).toBeNull();
+});
+test('time left', () => {
+  const now = new Date('2026-12-23T08:00:00Z');
+  const at = (h: number) => timeLeft(new Date(now.getTime() + h * 3600_000), now);
+  expect([at(0.5), at(1), at(47), at(72), at(-1)]).toEqual(['less than an hour left', '1 hour left', '47 hours left', '3 days left', '']);
 });

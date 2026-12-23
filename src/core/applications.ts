@@ -8,6 +8,8 @@ export const STATUSES = {
   done: 'Finished',
 } as const;
 export type Status = keyof typeof STATUSES;
+/** The same stages, named as things you have done. */
+export const STAGES: Record<Status, string> = { filled: 'Filled', submitted: 'Submitted', paid: 'Fee paid', admit: 'Admit card', done: 'Finished' };
 export interface Application {
   id: string; post: string; organization: string; url: string; deadline: string;
   status: Status; userId: string; payBy: string; examDate: string; notes: string;

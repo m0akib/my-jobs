@@ -8,7 +8,7 @@ const { profile, applications } = await chrome.storage.local.get(['profile', 'ap
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 // Rejects when the page has no content script, which means it is not a Teletalk page.
 const ask = (type: string) => chrome.tabs.sendMessage(tab?.id ?? -1, { type }).catch(() => undefined);
-const page = (await ask('status')) as { form: boolean; uploads: boolean } | undefined;
+const page = (await ask('status')) as { form: boolean; action: string } | undefined;
 
 if (!profile) {
   say('Add your details first', 'Enter them once and reuse them on every form.');
@@ -17,9 +17,9 @@ if (!profile) {
 } else if (page?.form) {
   say('Ready to fill', 'You check the form, type the code and submit it yourself.');
   $('fill').hidden = false;
-} else if (page?.uploads) {
-  say('Ready to add your pictures', 'Check them on the page before you continue.');
-  $('fill').textContent = 'Add photo and signature';
+} else if (page?.action) {
+  say('Ready on this page', 'Check the result on the page afterwards.');
+  $('fill').textContent = page.action;
   $('fill').hidden = false;
 } else {
   say('No form on this page', 'Open a Teletalk application form, then choose Fill. If one is already open, reload it.');

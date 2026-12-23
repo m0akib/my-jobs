@@ -9,7 +9,7 @@ const base = {
   icons: { 16: 'icons/16.png', 48: 'icons/48.png', 128: 'icons/128.png' },
   action: { default_popup: 'popup.html', default_title: 'Job Form Autofill' },
   options_ui: { page: 'page.html', open_in_tab: true },
-  permissions: ['storage', 'alarms', 'notifications'],
+  permissions: ['storage', 'alarms', 'notifications', 'unlimitedStorage'],
   content_scripts: [{ matches: ['*://*.teletalk.com.bd/*'], js: ['content.js'] }],
 };
 const manifests = {
@@ -30,7 +30,7 @@ for (const [browser, manifest] of Object.entries(manifests)) {
   // These run as classic scripts, so they can't be ES modules.
   const scripts = await Bun.build({ entrypoints: ['src/content/content.ts', 'src/background.ts'], outdir: out, naming: '[name].[ext]', target: 'browser', format: 'iife' });
   if (!pages.success || !scripts.success) throw new Error('Build failed');
-  await $`mkdir -p ${out}/icons && cp src/icons/*.png ${out}/icons/ && cp src/ui.css src/profile/page.html src/profile/page.css src/popup/popup.html src/applications/applications.html ${out}/`;
+  await $`mkdir -p ${out}/icons && cp src/icons/*.png ${out}/icons/ && cp src/ui.css src/profile/page.html src/profile/page.css src/popup/popup.html src/applications/applications.html src/applications/applications.css ${out}/`;
   await Bun.write(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
   await $`cd ${out} && zip -qr ../job-form-autofill-${browser}-${version}.zip .`;
 }

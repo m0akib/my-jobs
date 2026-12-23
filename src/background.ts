@@ -1,4 +1,5 @@
 import { nextStep, readApplications } from './core/applications.ts';
+import { documentKeys, fromDataUrl, saveDocument, type Kind } from './core/documents.ts';
 
 const openApplications = () => void chrome.tabs.create({ url: chrome.runtime.getURL('applications.html') });
 
@@ -10,6 +11,18 @@ chrome.runtime.onMessage.addListener((message) => {
   const type = (message as { type?: string })?.type;
   if (type === 'edit') void chrome.runtime.openOptionsPage();
   if (type === 'applications') openApplications();
+});
+// Documents live in the extension's own database, which content scripts can't reach.
+chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  const m = message as { type?: string; app: string; kind: Kind; data: string };
+  if (m?.type === 'document-keys') documentKeys().then(reply, () => reply([]));
+  else if (m?.type === 'save-document') {
+    saveDocument(m.app, m.kind, fromDataUrl(m.data)).then(async (ok) => {
+      if (ok) await chrome.storage.local.set({ documentsChanged: Date.now() });
+      reply(ok);
+    }).catch((error) => { console.error('Documents:', error); reply(false); });
+  } else return false;
+  return true;
 });
 
 // Reminders: a count on the icon, and one notification 48 hours and one 12 hours before each due time.

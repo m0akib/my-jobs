@@ -119,11 +119,17 @@ try {
   same([app.post, app.organization, app.status, others.length], ['Test Officer', 'Test Office (TEST)', 'filled', 0]);
   same(await profile.run('chrome.action.getBadgeText({})'), '1');
 
-  // The User ID page offers to save the ID and sets a payment date.
+  // Filling also keeps the circular, and nothing else.
+  const files = `new Promise((done) => { const open = indexedDB.open('documents'); open.onsuccess = () => { const all = open.result.transaction('files').objectStore('files').getAll(); all.onsuccess = async () => { open.result.close(); done(await Promise.all(all.result.map(async (d) => [d.kind, d.blob.type, (await d.blob.text()).slice(10)]))); }; }; })`;
+  same(await profile.run(files), [['circular', 'application/pdf', 'circular']]);
+
+  // The User ID page offers to save the ID, sets a payment date and keeps the unpaid copy.
   const submitted = await browser.open(url.replace('application.php', 'submitted.php'));
-  await submitted.run(`(async () => { await ${ready}; ${panel}.querySelector('.main').click(); await new Promise((r) => setTimeout(r, 500)); })()`);
+  await submitted.run(`(async () => { await ${ready}; for (let i = 0; i < 100 && !${panel}.querySelector('.main'); i++) await new Promise((r) => setTimeout(r, 50)); ${panel}.querySelector('.main').click(); await new Promise((r) => setTimeout(r, 500)); })()`);
   const [paid] = await profile.run<Record<string, string>[]>(tracked);
   same([paid.userId, paid.status, paid.payBy.length], ['ABCD1234', 'submitted', 16]);
+
+  same(await profile.run(files), [['circular', 'application/pdf', 'circular'], ['copy', 'application/pdf', 'copy']]);
 
   // A picture is cropped and whitened once, then added at the size the form asks for.
   const save = (kind: string, w: number, h: number) => `(async () => {
@@ -156,6 +162,7 @@ try {
 
   const applications = await browser.open(`${browser.extension}/applications.html`);
   same(await applications.run(`[...document.querySelectorAll('summary strong, summary .status')].map((e) => e.textContent)`), ['Test Officer', 'Submitted, fee not paid']);
+  same(await applications.run(`[...document.querySelectorAll('.documents .saved span')].map((e) => e.textContent.split(', saved')[0])`), ['TEST - Test Officer - Circular.pdf', 'TEST - Test Officer - Applicant copy - ABCD1234.pdf']);
   if (shoot) {
     await applications.run(`document.querySelector('details').open = true`);
     await applications.screenshot(`${shots}/${name}-applications.png`);

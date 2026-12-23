@@ -1,5 +1,7 @@
 import { readApplications } from '../core/applications.ts';
-import { readImages, type Images } from '../core/image.ts';
+import { allDocuments, fromDataUrl, removeDocument, saveDocument } from '../core/documents.ts';
+import { readImages, toDataUrl, type Images } from '../core/image.ts';
+import { showDue } from '../due.ts';
 import { imageCard } from './image-editor.ts';
 import { field, h, type Field, type FieldOptions, type TextKeys } from './fields.ts';
 import {
@@ -39,12 +41,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && tim
 const sections: Record<string, Field[]> = {};
 function refresh() {
   let total = 0;
+  let all = 0;
   for (const [id, fields] of Object.entries(sections)) {
     // Twice, because clearing one field can hide another.
     fields.forEach((f) => f.update());
     fields.forEach((f) => f.update());
     const missing = fields.filter((f) => f.missing()).length;
     total += missing;
+    all += fields.filter((f) => f.counts()).length;
     const badge = document.querySelector<HTMLElement>(`nav a[href="#${id}"] span`)!;
     badge.textContent = missing ? `${missing} left` : fields.length ? 'Done' : '';
     badge.classList.toggle('done', !missing);
@@ -52,6 +56,7 @@ function refresh() {
   $('summary').textContent = total
     ? `${total} ${total === 1 ? 'field' : 'fields'} left. You can fill forms before everything is done.`
     : 'Your profile is complete.';
+  $('progress').style.setProperty('--done', String(all ? 1 - total / all : 0));
 }
 const changed = () => { refresh(); saveSoon(); };
 
@@ -239,7 +244,8 @@ function renderImages() {
 // Backup -------------------------------------------------------------------
 $('export').addEventListener('click', async () => {
   const { applications } = await chrome.storage.local.get(['applications']);
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ profile, answers, images, applications: readApplications(applications) }, null, 2)], { type: 'application/json' }));
+  const documents = await Promise.all((await allDocuments()).map(async ({ app, kind, savedAt, blob }) => ({ app, kind, savedAt, data: await toDataUrl(blob) })));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ profile, answers, images, applications: readApplications(applications), documents }, null, 2)], { type: 'application/json' }));
   h('a', { href: url, download: 'job-profile.json' }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -258,6 +264,10 @@ $('file').addEventListener('change', async () => {
     // Backups from version 0.1 have no pictures or applications, so those are kept.
     if (raw.images) images = readImages(raw.images);
     if (raw.applications) await chrome.storage.local.set({ applications: readApplications(raw.applications) });
+    if (Array.isArray(raw.documents)) {
+      for (const old of await allDocuments()) await removeDocument(old.key);
+      for (const d of raw.documents) await saveDocument(String(d.app), d.kind, fromDataUrl(String(d.data)), String(d.savedAt));
+    }
     render();
     renderImages();
     await save();
@@ -270,18 +280,20 @@ $('file').addEventListener('change', async () => {
 const spy = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
-    document.querySelectorAll('nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${e.target.id}`));
+    document.querySelectorAll('aside nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${e.target.id}`));
   }
 }, { rootMargin: '-15% 0px -75% 0px' });
 
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.applications) showDue(changes.applications.newValue);
   if (area !== 'local' || !changes.answers) return;
   const next = readAnswers(changes.answers.newValue);
   if (JSON.stringify(next) === JSON.stringify(answers)) return;
   answers = next;
   render();
 });
-const stored = await chrome.storage.local.get(['profile', 'answers', 'images']);
+const stored = await chrome.storage.local.get(['profile', 'answers', 'images', 'applications']);
+showDue(stored.applications);
 profile = readProfile(stored.profile);
 answers = readAnswers(stored.answers);
 images = readImages(stored.images);

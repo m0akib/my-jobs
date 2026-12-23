@@ -11,6 +11,13 @@ export function show(local: string): string {
   return local.length > 10 ? `${day}, ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' })}` : day;
 }
 
+export function timeLeft(due: Date, now = new Date()): string {
+  const hours = Math.floor((due.getTime() - now.getTime()) / 3600_000);
+  if (hours < 0) return '';
+  if (hours < 1) return 'less than an hour left';
+  return hours < 48 ? `${hours} ${hours === 1 ? 'hour' : 'hours'} left` : `${Math.floor(hours / 24)} days left`;
+}
+
 const parts = (date: string) => date.slice(0, 10).split('-').map(Number);
 /** Years, months and days from one date to another. */
 export function between(from: string, to: string) {

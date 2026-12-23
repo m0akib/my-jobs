@@ -14,7 +14,7 @@ export interface FieldOptions {
   max?: number;
   bangla?: boolean;
 }
-export interface Field { el: HTMLElement; update(): void; missing(): boolean }
+export interface Field { el: HTMLElement; update(): void; missing(): boolean; counts(): boolean }
 
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]
@@ -90,5 +90,5 @@ export function field<T extends object>(target: T, key: TextKeys<T>, label: stri
     if (document.activeElement !== control || control instanceof HTMLSelectElement) control.value = read();
     showNote();
   };
-  return { el, update, missing: () => !el.hidden && (read() ? !!problem() : !o.optional) };
+  return { el, update, counts: () => !el.hidden && !o.optional, missing: () => !el.hidden && (read() ? !!problem() : !o.optional) };
 }

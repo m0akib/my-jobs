@@ -53,11 +53,16 @@ const page = (body: string) => `<!doctype html><html lang="en"><head><meta chars
 /** What Teletalk's later pages are expected to look like. These are guesses until one has been seen. */
 const uploadPage = page(`<h1>Upload pictures</h1><form><table><tr><td><label for="p">Photo (300 x 300 pixel, max 100 KB)</label></td><td><input type="file" name="photo" id="p"></td></tr>
 <tr><td><label for="s">Signature (300 x 80 pixel, max 60 KB)</label></td><td><input type="file" name="signature" id="s"></td></tr></table></form>`);
-const submittedPage = page('<h1>Application submitted</h1><p>User ID: ABCD1234</p>');
+const submittedPage = page(`<h1>Application submitted</h1><p>User ID: ABCD1234</p><a href="applicantcopy.php">Download Applicant's Copy</a>
+<form method="post" action="copy.php"><input type="hidden" name="key" value="7"><button name="pdf" value="1">Applicant's Copy</button></form>`);
+const homePage = page('<a href="docs/TEST.pdf"><i></i> Advertisement <span>[Deadline]</span></a> <a href="docs/general_instructions.pdf">General Instructions</a>');
+const pdf = (text: string) => new Response(`%PDF-1.4\n%${text}`, { headers: { 'content-type': 'application/pdf' } });
 
-export function respond(request: Request): Response {
+export async function respond(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const html = url.pathname === '/upload.php' ? uploadPage : url.pathname === '/submitted.php' ? submittedPage : formPage(url.searchParams.has('strict'));
+  if (url.pathname === '/docs/TEST.pdf') return pdf('circular');
+  if (url.pathname === '/copy.php') return (await request.text()) === 'key=7&pdf=1' ? pdf('copy') : new Response('wrong', { status: 400 });
+  const html = url.pathname === '/upload.php' ? uploadPage : url.pathname === '/submitted.php' ? submittedPage : url.pathname === '/' ? homePage : formPage(url.searchParams.has('strict'));
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 

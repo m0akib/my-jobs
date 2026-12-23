@@ -1,9 +1,10 @@
-import { fill, findForm, findUploads, findUserId, readPost, readQuestions, review, type Report } from '../adapters/teletalk.ts';
-import { emptyApplication, readApplications } from '../core/applications.ts';
+import { fill, findCircular, findDocuments, findForm, findUploads, findUserId, readPost, readQuestions, review, type Link, type Report } from '../adapters/teletalk.ts';
+import { emptyApplication, readApplications, type Application } from '../core/applications.ts';
 import { hoursFromNow } from '../core/dates.ts';
 import { eligibility } from '../core/eligibility.ts';
 import { FILLED, type Issue } from '../core/fill.ts';
-import { readImages, resized } from '../core/image.ts';
+import { asPdf, KINDS, keyOf } from '../core/documents.ts';
+import { readImages, resized, toDataUrl } from '../core/image.ts';
 import { readAnswers, readProfile } from '../profile/schema.ts';
 import css from './panel.css' with { type: 'text' };
 
@@ -13,7 +14,7 @@ const hasUploads = () => !form && findUploads().length > 0;
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   const type = (message as { type?: string })?.type;
-  if (type === 'status') reply({ form: !!form, uploads: hasUploads() });
+  if (type === 'status') reply({ form: !!form, action: form || host.isConnected && !start.hidden ? label : '' });
   if (type === 'fill') { void run(); reply({}); }
 });
 
@@ -59,7 +60,7 @@ if (form) {
     if (el.name === 'agree' && el.checked) void check();
   });
 } else if (hasUploads()) mount();
-else void offerUserId();
+else void offer();
 
 // Actions ------------------------------------------------------------------
 async function load() {
@@ -69,20 +70,23 @@ async function load() {
 
 let busy = false;
 async function run() {
-  if (busy || (!form && !hasUploads())) return;
+  if (busy || !host.isConnected || start.hidden) return;
   busy = start.disabled = true;
-  start.textContent = 'Filling…';
+  start.textContent = form ? 'Filling…' : 'Working…';
   try {
-    if (!form) return await addPictures();
+    if (!form) return await (hasUploads() ? addPictures() : saveDocuments());
     const saved = await load();
     if (!saved) return show('Add your details first', [editDetails()]);
     const result = await fill(form, saved.profile, saved.answers);
     label = 'Fill again';
     const tracked = await track();
+    const listLink = button('Saved to your applications. See the list', openList, 'link');
+    // The form is ready to use while the circular is fetched.
+    if (tracked) void keepCircular(tracked).then((kept) => { if (kept) listLink.textContent = 'Saved to your applications with the circular. See the list'; });
     report(`Filled ${result.filled} ${result.filled === 1 ? 'field' : 'fields'}`, result, [
       ...(result.questions ? [rememberButton()] : []),
       button('Check before submitting', () => void check(), 'wide'),
-      ...(tracked ? [button('Saved to your applications. See the list', () => void chrome.runtime.sendMessage({ type: 'applications' }), 'link')] : []),
+      ...(tracked ? [listLink] : []),
       make('p', 'Check everything, then type the verification code, tick the declaration and submit.'),
     ]);
   } catch (error) {
@@ -149,8 +153,8 @@ async function showEligibility() {
 }
 
 /** Adds the form to the applications list, or refreshes its details without touching your own notes. */
-async function track(): Promise<boolean> {
-  if (!post) return false;
+async function track(): Promise<Application | null> {
+  if (!post) return null;
   const list = readApplications((await chrome.storage.local.get(['applications'])).applications);
   const id = [location.hostname, post.code, post.reference].join('|');
   let app = list.find((a) => a.id === id);
@@ -158,7 +162,72 @@ async function track(): Promise<boolean> {
   app.url = location.href;
   app.deadline = post.closes || app.deadline;
   await chrome.storage.local.set({ applications: list });
-  return true;
+  return app;
+}
+
+const openList = () => void chrome.runtime.sendMessage({ type: 'applications' });
+/** Applications made on this site. Ones added by hand count if they mention the site's short name, such as NDR. */
+async function onThisSite(): Promise<Application[]> {
+  const list = readApplications((await chrome.storage.local.get(['applications'])).applications);
+  const here = list.filter((a) => a.id.startsWith(`${location.hostname}|`) || (a.url && new URL(a.url).hostname === location.hostname));
+  if (here.length) return here;
+  const short = location.hostname.split('.')[0].toLowerCase();
+  return list.filter((a) => !a.url && `${a.post} ${a.organization}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(short));
+}
+async function store(app: Application, { kind, url, fields }: Link): Promise<boolean> {
+  const response = await fetch(url, { credentials: 'same-origin', ...(fields && { method: 'POST', body: new URLSearchParams(fields) }) });
+  const pdf = response.ok ? await asPdf(await response.blob()) : null;
+  return !!pdf && !!(await chrome.runtime.sendMessage({ type: 'save-document', app: app.id, kind, data: await toDataUrl(pdf) }));
+}
+const savedKeys = async () => new Set((await chrome.runtime.sendMessage({ type: 'document-keys' })) as string[]);
+
+async function keepCircular(app: Application): Promise<boolean> {
+  try {
+    if ((await savedKeys()).has(keyOf(app.id, 'circular'))) return true;
+    const link = await findCircular();
+    return !!link && (await store(app, link));
+  } catch (error) {
+    console.warn('Job Form Autofill: the circular was not saved.', error);
+    return false;
+  }
+}
+
+/** Documents on this page that an application is still missing. */
+async function missingDocuments(): Promise<{ app: Application; link: Link }[]> {
+  const links = findDocuments(document, location.href);
+  if (!links.length) return [];
+  const [apps, saved] = [await onThisSite(), await savedKeys()];
+  const text = document.body.innerText;
+  return links.flatMap((link) => {
+    const open = apps.filter((a) => !saved.has(keyOf(a.id, link.kind)));
+    // Everyone shares a circular. Copies and admit cards belong to the User ID on the page.
+    const mine = open.filter((a) => a.userId && text.includes(a.userId));
+    const targets = link.kind === 'circular' ? open : mine.length ? mine : apps.length === 1 ? open : [];
+    return targets.map((app) => ({ app, link }));
+  });
+}
+async function saveDocuments() {
+  const done: string[] = [], failed: string[] = [];
+  for (const { app, link } of await missingDocuments()) {
+    const name = `${KINDS[link.kind]} for ${app.post || 'your application'}`;
+    (await store(app, link).catch(() => false) ? done : failed).push(name);
+  }
+  label = 'Save again';
+  start.hidden = !failed.length;
+  show(failed.length ? 'Some documents weren’t saved' : 'Documents saved', [
+    ...(done.length ? [sentences(done.map((n) => `${n} saved.`))] : []),
+    ...(failed.length ? [sentences(failed.map((n) => `${n} isn’t a PDF this page lets the extension read. Download it yourself, then add it in your applications.`), 'problem')] : []),
+    button('See your applications', openList, 'wide'),
+  ]);
+}
+async function offer() {
+  const missing = await missingDocuments();
+  const kinds = new Set(missing.map((m) => m.link.kind));
+  label = kinds.size === 1 ? `Save ${KINDS[[...kinds][0]].toLowerCase()}` : 'Save documents';
+  start.textContent = label;
+  start.hidden = !missing.length;
+  if (missing.length) mount();
+  await offerUserId();
 }
 
 /** After submitting, Teletalk shows a User ID that is needed to pay the fee. */
@@ -167,12 +236,12 @@ async function offerUserId() {
   if (!userId) return;
   const find = async () => {
     const list = readApplications((await chrome.storage.local.get(['applications'])).applications);
-    const here = list.filter((a) => a.id.startsWith(`${location.hostname}|`));
+    const ids = (await onThisSite()).map((a) => a.id);
+    const here = list.filter((a) => ids.includes(a.id));
     return { list, app: here.some((a) => a.userId === userId) ? undefined : here.findLast((a) => !a.userId) };
   };
   const { app } = await find();
   if (!app) return;
-  start.hidden = true;
   mount();
   const save = button(`Save ${userId}`, async () => {
     const { list, app: latest } = await find();
@@ -181,9 +250,15 @@ async function offerUserId() {
     if (latest.status === 'filled') latest.status = 'submitted';
     latest.payBy ||= hoursFromNow(72);
     await chrome.storage.local.set({ applications: list });
+    // The unpaid applicant's copy is usually offered on this same page.
+    const copies = (await missingDocuments()).filter((m) => m.app.id === latest.id);
+    const kept: string[] = [];
+    for (const { link } of copies) if (await store(latest, link).catch(() => false)) kept.push(`${KINDS[link.kind]} saved.`);
+    start.hidden = !(await missingDocuments()).length;
     show('User ID saved', [
+      ...(kept.length ? [sentences(kept)] : []),
       make('p', 'You’ll get a reminder to pay the fee. The time is set to 72 hours from now, so change it if the circular says otherwise.'),
-      button('Check the payment time', () => void chrome.runtime.sendMessage({ type: 'applications' }), 'wide'),
+      button('Check the payment time', openList, 'wide'),
     ]);
   }, 'main');
   show('Save your User ID?', [make('p', `This page shows User ID ${userId}. Save it with ${app.post || 'your application'}?`), save]);

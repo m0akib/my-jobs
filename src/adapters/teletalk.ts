@@ -1,6 +1,7 @@
 import type { Post } from '../core/eligibility.ts';
 import { Checker, Filler, isControl, isVisible, labelOf, type Control, type Issue } from '../core/fill.ts';
 import { TELETALK, type ImageKind, type Size } from '../core/image.ts';
+import type { Kind } from '../core/documents.ts';
 import { normalize } from '../core/match.ts';
 import { isBangla, isGpa, type Address, type Answers, type Job, type Level, type Profile } from '../profile/schema.ts';
 
@@ -233,4 +234,47 @@ export function findUploads(): Upload[] {
 /** Teletalk shows the User ID once, on the page after submitting. */
 export function findUserId(): string {
   return document.body.innerText.match(/User\s*ID\s*[:\-–]\s*([A-Z0-9]{6,12})\b/)?.[1] ?? '';
+}
+
+/** `fields` is set when the file comes from a button that posts hidden values, such as the unpaid applicant's copy. */
+export interface Link { kind: Kind; url: string; fields?: string }
+/** PDFs a page links to or shows. Links without ".pdf" are only guesses, so the file itself is checked later. */
+export function findDocuments(page: Document, base: string): Link[] {
+  const found: Link[] = [];
+  const add = (address: string | null | undefined, text: string, fields?: string) => {
+    if (!address) return;
+    let url: URL;
+    try { url = new URL(address, base); } catch { return; }
+    if (url.hostname !== location.hostname || !/^https?:$/.test(url.protocol)) return;
+    const about = `${text} ${url.pathname}`;
+    const pdf = /\.pdf$/i.test(url.pathname);
+    // A bare "applicantcopy.php" is the login page, not a file.
+    if (/instruction|নির্দেশ/i.test(about) || (!pdf && !url.search && !fields)) return;
+    const kind: Kind | null = /applicant.{0,3}\s*copy/i.test(about) ? 'copy' : /admit\s*card/i.test(about) ? 'admit'
+      : pdf && /advert|circular|বিজ্ঞপ্তি/i.test(about) ? 'circular' : null;
+    if (kind && !found.some((f) => f.kind === kind)) found.push({ kind, url: url.href, ...(fields && { fields }) });
+  };
+  for (const a of page.querySelectorAll('a[href]')) add(a.getAttribute('href'), a.textContent ?? '');
+  for (const el of page.querySelectorAll<HTMLElement>('button, input[type="submit"], input[type="button"], a[onclick]')) {
+    const text = `${el.textContent ?? ''} ${el.getAttribute('value') ?? ''}`;
+    add(el.getAttribute('onclick')?.match(/['"]([^'"]+\.(?:pdf|php)[^'"]*)['"]/i)?.[1], text);
+    const form = (el as HTMLButtonElement).form;
+    if (!form || el.getAttribute('type') === 'button') continue;
+    // Never repeat a form a person has to fill in, such as a login.
+    const inputs = [...form.elements].filter((e) => e.matches('input:not([type="submit"], [type="button"]), select, textarea'));
+    if (!inputs.length || inputs.some((e) => (e as HTMLInputElement).type !== 'hidden')) continue;
+    const fields = new URLSearchParams(inputs.map((e) => [(e as HTMLInputElement).name, (e as HTMLInputElement).value]));
+    if (el.getAttribute('name')) fields.append(el.getAttribute('name')!, el.getAttribute('value') ?? '');
+    const target = form.getAttribute('action') || base;
+    if (form.method === 'post') add(target, text, fields.toString());
+    else add(`${target.split('?')[0]}?${fields}`, text);
+  }
+  for (const el of page.querySelectorAll('iframe[src], embed[src], object[data]')) add(el.getAttribute('src') ?? el.getAttribute('data'), new URL(base).pathname);
+  return found;
+}
+/** The circular is linked from the site's home page. */
+export async function findCircular(): Promise<Link | undefined> {
+  const response = await fetch(new URL('./', location.href), { credentials: 'same-origin' });
+  if (!response.ok) return undefined;
+  return findDocuments(new DOMParser().parseFromString(await response.text(), 'text/html'), response.url).find((d) => d.kind === 'circular');
 }
