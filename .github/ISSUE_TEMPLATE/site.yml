@@ -1,0 +1,15 @@
+name: Support another form or site
+description: Ask for a job site the extension doesn't fill yet
+labels: [enhancement]
+body:
+  - type: input
+    id: address
+    attributes:
+      label: Address of the form
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything unusual about it?
+      description: For example, a login before the form, several pages, or extra sections. Don't include personal details.

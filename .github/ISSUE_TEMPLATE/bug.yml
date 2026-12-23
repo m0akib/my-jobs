@@ -1,0 +1,26 @@
+name: Something doesn't work
+description: A field was filled wrongly or skipped, or a page looks broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**This is public.** Don't include your User ID, password, ID numbers, photo or profile backup. Hide them in screenshots."
+  - type: input
+    id: page
+    attributes:
+      label: Which site?
+      description: The organization's Teletalk address is enough.
+      placeholder: https://example.teletalk.com.bd
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Browser and extension version
+      placeholder: Brave, extension 0.2.1
+    validations:
+      required: true

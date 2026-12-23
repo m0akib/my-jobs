@@ -2,7 +2,7 @@
 
 A browser extension that stores your job application details once and fills them into Bangladeshi job application forms. Teletalk comes first, then Bangladesh Bank eRecruitment, then other sites.
 
-Status: phase 1 is released. Version 0.2 adds the application tracker, eligibility check, photo and signature helper, and final check.
+Status: phase 1 is released, along with an application tracker with saved documents, an eligibility check, a photo and signature tool, and a final check. Phase 2 is next. See the [changelog](../CHANGELOG.md).
 
 ## How it works
 

@@ -1,47 +1,132 @@
-# Job Form Autofill
+<div align="center">
+  <img src="src/icons/128.png" width="80" height="80" alt="">
+  <h1>Job Form Autofill</h1>
+  <p><strong>Enter your details once. Fill Teletalk job applications in one click.</strong></p>
+  <p>
+    <a href="https://github.com/m0akib/my-jobs/actions/workflows/build.yml"><img src="https://github.com/m0akib/my-jobs/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
+    <a href="https://github.com/m0akib/my-jobs/releases/latest"><img src="https://img.shields.io/github/v/release/m0akib/my-jobs" alt="Latest release"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/m0akib/my-jobs" alt="License"></a>
+  </p>
+  <p><a href="https://github.com/m0akib/my-jobs/releases/latest"><strong>Download</strong></a> · <a href="#install">Install</a> · <a href="#use">Use</a> · <a href="#privacy">Privacy</a> · <a href="CHANGELOG.md">Changelog</a></p>
+</div>
 
-A browser extension that saves your job application details once and fills Teletalk application forms (`*.teletalk.com.bd`) in one click. It also checks whether you are eligible, prepares your photo and signature, and reminds you about deadlines. It works in Chrome, Brave, Chromium and Firefox.
+![An empty application form is filled in one click, with a list of what to check](docs/images/demo.gif)
 
-It never types the verification code, ticks the declaration or submits. You check the form and do those yourself.
+Government job applications in Bangladesh often use Teletalk forms (`*.teletalk.com.bd`), which ask for the same details every time. This browser extension remembers them and fills the form for you. It works in Chrome, Brave, Chromium and Firefox.
+
+**You stay in control.** It never types the verification code, ticks the declaration or submits. You check the form and do those yourself.
+
+## What it does
+
+- **Fills the whole form:** personal details, addresses, education and several jobs, in English and Bangla.
+- **Shows what to check:** anything it couldn't match is listed, never guessed.
+- **Checks eligibility:** compares your profile with the form's age, district, education and experience limits.
+- **Compares before you submit:** lists every difference between the form and your profile.
+- **Prepares your photo and signature:** crops, whitens the background and resizes them.
+- **Keeps your documents:** saves the circular and applicant's copy with clear file names.
+- **Reminds you:** tracks closing times and fee deadlines.
+
+### Your profile, saved once
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/profile-dark.png">
+  <img src="docs/images/profile-light.png" alt="Profile page with personal details filled in and every section marked Done">
+</picture>
+
+### Every application in one place
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/applications-dark.png">
+  <img src="docs/images/applications-light.png" alt="An application with its fee deadline, progress steps, and saved circular and applicant's copy">
+</picture>
+
+### Know if you can apply before you fill
+
+![A panel listing the age, district and experience limits that the applicant doesn't meet](docs/images/eligibility.png)
+
+<sub>All pictures use a practice form and a made-up applicant.</sub>
 
 ## Install
 
-Run `bun install && bun run build`, or download a zip from GitHub and unzip it.
+Download the zip for your browser from the [latest release](https://github.com/m0akib/my-jobs/releases/latest) and unzip it into a folder you will keep.
 
-- **Chrome, Brave, Chromium:** open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/chrome`.
-- **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `dist/firefox/manifest.json`. Firefox removes it on restart until it is signed by Mozilla.
+**Chrome, Brave, Chromium**
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Choose **Load unpacked** and pick the unzipped folder.
+
+**Firefox 140 or later**
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Choose **Load Temporary Add-on** and pick `manifest.json` in the unzipped folder.
+
+Firefox removes the extension when it restarts, because it isn't signed by Mozilla yet.
+
+### Update
+
+1. Save a backup from the profile page.
+2. Replace the files in the **same folder**.
+3. Choose **Reload** on the extensions page.
+
+If you load a different folder, Chrome treats it as a new extension with an empty profile.
 
 ## Use
 
-1. Enter your details on the profile page. It opens when you install the extension, and later from the extension's icon.
+1. Enter your details on the profile page. It opens when you install the extension, and later from its icon.
 2. Open a Teletalk application form and choose **Fill this form** at the bottom right.
 3. Go through the list of anything that needs checking.
-4. Tick the declaration. The extension compares the form with your profile and lists any differences.
+4. Type the verification code and tick the declaration. The extension then lists any differences from your profile.
+5. Submit, then save your User ID when the extension offers to. It also saves the applicant's copy if the page offers it as a PDF.
 
-**Eligibility.** A label above the Fill button compares your profile with the age, district, education and experience limits in the form. The circular may have more rules.
+<details>
+<summary><strong>More about each feature</strong></summary>
 
-**Photo and signature.** Crop them once on the profile page and make the background white. They are saved at Bangladesh Bank's sizes (600 × 600 and 300 × 80) and resized to 300 × 300 or whatever size an upload page states.
+- **Eligibility:** the circular may have more rules than the form, so read it too.
+- **Photo and signature:** saved at 600 × 600 and 300 × 80 pixels, then resized to 300 × 300 or whatever size the upload page states.
+- **Documents:** named like `NDR - Assistant Director - Applicant copy - AB12CD34.pdf`. You can add any PDF up to 25 MB yourself.
+- **Reminders:** 48 hours and 12 hours before something is due, while the browser is open. The payment time is first set to 72 hours after you save the User ID. Check it against the circular.
+- **Extra questions:** answers you choose to remember are used again when another form asks the same question.
 
-**Documents.** Filling a form saves the circular with the application. After you submit, saving your User ID also saves the unpaid applicant's copy when the page offers it as a PDF. You can add any PDF yourself. Files are named like `NDR - Assistant Director - Applicant copy - AB12CD34.pdf`.
+</details>
 
-**Applications.** Every form you fill is added to a list with its closing time. Set the status as you go. You get a notification 48 hours and 12 hours before something is due, while the browser is open.
+## What has been tested
 
-## Update
+| Part | Status |
+| --- | --- |
+| Filling a form | Tested on a copy of one real Teletalk form, and on a practice form in Chrome and Firefox |
+| Circular | Tested on a practice site built like a real Teletalk home page |
+| Photo upload, User ID and applicant's copy pages | Tested on practice pages only |
+| Forms from other organizations | Expected to work, not checked yet |
+| Bangladesh Bank eRecruitment and other sites | [Planned](docs/PLAN.md#phases) |
 
-Save a backup from the profile page first. Then replace the files in the same folder and choose **Reload** on the extensions page. Loading a different folder makes Chrome treat it as a new extension with an empty profile.
+If a form doesn't fill correctly, [open an issue](https://github.com/m0akib/my-jobs/issues/new/choose) without personal details.
 
 ## Privacy
 
-Your details stay in the browser's extension storage, unencrypted. Nothing is sent anywhere except by the forms you submit. The extension only runs on Teletalk pages. It also asks for alarms and notifications, for reminders, and for storage space, for your documents. Backups include your documents, pictures and ID numbers. This repository is public, so never commit a profile backup.
+- Your details stay in your browser. There is no server and no tracking, and nothing is sent except by the forms you submit.
+- They are **not encrypted**. Anyone who can use your browser profile can read them.
+- Backups include your ID numbers, pictures and documents. Keep them private.
+
+| Permission | Why |
+| --- | --- |
+| Teletalk pages | To fill forms and save documents there |
+| Storage, unlimited storage | To keep your profile and PDFs |
+| Alarms, notifications | For deadline reminders |
 
 ## Develop
 
-Needs [Bun](https://bun.sh), `zip`, and Chrome or Chromium plus Firefox for the browser tests. TypeScript is the only dependency.
+You need [Bun](https://bun.sh) and `zip`, plus Chrome or Chromium and Firefox for the browser tests. TypeScript is the only dependency.
 
 | Command | What it does |
 | --- | --- |
-| `bun run demo` | Opens a browser with a made-up profile and a practice form |
+| `bun install` | Installs TypeScript |
+| `bun run demo` | Opens a browser with a made-up applicant and a practice form |
 | `bun run build` | Builds both extensions into `dist/` |
 | `bun run check` | Type check, unit tests and both browser tests |
+| `bun run screenshots` | Retakes the pictures on this page (needs `ffmpeg`) |
 
-To support another site, add a file next to `src/adapters/teletalk.ts`. See [the plan](docs/PLAN.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) to help or add a site, and [the plan](docs/PLAN.md) for the design.
+
+## License
+
+[MIT](LICENSE). This is an independent project, not connected to Teletalk Bangladesh Limited or any employer.
