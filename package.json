@@ -1,6 +1,15 @@
 {
   "name": "job-form-autofill",
   "version": "0.2.1",
+  "description": "Browser extension that fills Teletalk job application forms from details you save once",
+  "license": "MIT",
+  "author": "m0akib",
+  "homepage": "https://github.com/m0akib/my-jobs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/m0akib/my-jobs.git"
+  },
+  "bugs": "https://github.com/m0akib/my-jobs/issues",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +18,8 @@
     "test": "bun test tests/unit.test.ts",
     "test:browser": "bun run build && bun tests/browser.ts chrome && bun tests/browser.ts firefox",
     "check": "bun run typecheck && bun run test && bun run test:browser",
-    "demo": "bun run build && bun tests/demo.ts"
+    "demo": "bun run build && bun tests/demo.ts",
+    "screenshots": "bun run build && bun scripts/screenshots.ts"
   },
   "devDependencies": {
     "typescript": "^7.1.2"
