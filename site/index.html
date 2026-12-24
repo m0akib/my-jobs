@@ -17,7 +17,7 @@
   <div class="hero">
     <header>
       <a class="brand" href="/"><img src="images/128.png" alt="" width="32" height="32">Job Form Autofill</a>
-      <nav aria-label="Main"><a href="#install">Install</a><a href="#privacy">Privacy</a><a href="https://github.com/m0akib/my-jobs">GitHub</a></nav>
+      <nav aria-label="Main"><a href="#features">Features</a><a href="#install">Install</a><a href="#privacy">Privacy</a><a href="https://github.com/m0akib/my-jobs">GitHub</a></nav>
     </header>
     <main id="main">
       <div class="pitch">
@@ -48,14 +48,17 @@
     </main>
   </div>
 
-  <section class="split" aria-labelledby="does">
+  <section class="split" id="features" aria-labelledby="does">
     <div>
       <h2 id="does">It does the typing</h2>
       <ul>
-        <li>Fills personal details, addresses, education and every job.</li>
-        <li>Checks the age, district and education limits before you start.</li>
-        <li>Lists anything it couldn’t match, and keeps what you typed yourself.</li>
-        <li>Crops and resizes your photo and signature.</li>
+        <li><a href="#profile">Remembers your details</a>, in English and Bangla</li>
+        <li><a href="#form">Checks if you can apply</a> before you start</li>
+        <li><a href="#form">Fills the whole form</a> in one click</li>
+        <li><a href="#form">Finds mistakes</a> before you submit</li>
+        <li><a href="#pictures">Prepares your photo and signature</a></li>
+        <li><a href="#after">Saves your circular and applicant’s copy</a></li>
+        <li><a href="#after">Reminds you</a> about closing times and fees</li>
       </ul>
     </div>
     <div>
@@ -69,15 +72,85 @@
     </div>
   </section>
 
-  <section class="show" aria-labelledby="after">
+  <section class="band" id="profile" aria-labelledby="profile-title">
+    <div class="beside">
+      <div>
+        <h2 id="profile-title">Enter everything once</h2>
+        <p>One page holds what the forms ask for, and it saves as you type.</p>
+        <ul class="facts">
+          <li>Names in English and Bangla, contact details and ID numbers</li>
+          <li>Present and permanent address</li>
+          <li>SSC, HSC, graduation and master’s results</li>
+          <li>Your jobs, past and present</li>
+          <li>Answers to extra questions, such as computer skills, to use again</li>
+        </ul>
+        <p>Save a backup file to move it all to another browser.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/profile-dark.png">
+        <img src="images/profile-light.png" width="1280" height="813" loading="lazy" alt="Profile page with personal details in English and Bangla, and each section marked Done">
+      </picture>
+    </div>
+  </section>
+
+  <section id="form" aria-labelledby="form-title">
+    <h2 id="form-title">It helps before, during and after filling</h2>
+    <p class="lead">A small panel sits in the corner of the application form. These are real pictures of it, with a made-up applicant.</p>
+    <div class="panels">
+      <div>
+        <h3>Before: can you apply?</h3>
+        <p>It compares your age, home district, education and experience with the limits set in the form. The circular may have more rules, so read that too.</p>
+        <img src="images/panel-eligibility.png" width="720" height="609" loading="lazy" alt="Panel titled You may not be eligible. It lists an age over the limit, a district that can’t apply and too little experience.">
+      </div>
+      <div>
+        <h3>During: one click</h3>
+        <p>It fills the form and lists what needs a look. Choose an item to go to that field. Anything you typed yourself is kept unless you say otherwise.</p>
+        <img src="images/panel-filled.png" width="720" height="1184" loading="lazy" alt="Panel titled Filled 73 fields, with 3 to check. One is a post office typed by hand, which was kept.">
+      </div>
+      <div>
+        <h3>After: any mistakes?</h3>
+        <p>When you tick the declaration, it compares the form with your profile again. It catches slips like two swapped digits in a roll number.</p>
+        <img src="images/panel-check.png" width="720" height="599" loading="lazy" alt="Panel titled Check these before you submit. The email is empty, and the roll number differs from the profile.">
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="pictures" aria-labelledby="pictures-title">
+    <div class="beside flip">
+      <div>
+        <h2 id="pictures-title">Your photo and signature, ready to upload</h2>
+        <p>Take them with your phone and copy them to your computer. Then crop, rotate and whiten the background here, without another website.</p>
+        <ul class="facts">
+          <li>On the upload page, one click adds both at the size it asks for</li>
+          <li>Teletalk’s usual sizes are built in: 300&nbsp;×&nbsp;300 for the photo and 300&nbsp;×&nbsp;80 for the signature</li>
+          <li>Download them for other sites too, including a 600&nbsp;×&nbsp;600 photo for Bangladesh Bank</li>
+        </ul>
+        <p>Whitening a photo works best with a plain wall behind you.</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/signature-dark.png">
+        <img src="images/signature-light.png" width="1060" height="833" loading="lazy" alt="Signature tool showing a signature on a clean white background, with zoom, whitening, rotate and save controls">
+      </picture>
+    </div>
+  </section>
+
+  <section class="show" id="after" aria-labelledby="after-title">
     <div class="words">
-      <h2 id="after">It remembers what comes next</h2>
-      <p>Each form you fill joins a list with its closing time and fee deadline. The circular is saved with it, so you don’t have to look for it again. You get a reminder 48 hours and 12 hours before something is due, while your browser is open.</p>
+      <h2 id="after-title">It remembers what comes next</h2>
+      <p>Each form you fill joins a list, so you always know what is filled, submitted, paid or waiting for an admit card.</p>
     </div>
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="images/applications-dark.png">
-      <img src="images/applications-light.png" width="1280" height="813" loading="lazy" alt="Applications page showing a post with 29 hours left to pay the fee, its progress, and its saved circular and applicant’s copy">
-    </picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/applications-dark.png">
+        <img src="images/applications-light.png" width="1280" height="813" loading="lazy" alt="Applications page showing a post with its fee deadline, its progress, and its saved circular and applicant’s copy">
+      </picture>
+    <dl class="after">
+      <div><dt>Circular</dt><dd>Saved as a PDF when you fill the form, if the site lists it.</dd></div>
+      <div><dt>Applicant’s copy</dt><dd>Saved after you submit, if the page offers it as a PDF. No login needed.</dd></div>
+      <div><dt>User ID</dt><dd>Saved in one click, because you need it to pay the fee.</dd></div>
+      <div><dt>Admit card</dt><dd>Add the PDF when it’s published, and it stays with the rest.</dd></div>
+      <div><dt>File names</dt><dd>Clear ones, such as <span class="name">EXD - Assistant Officer - Circular.pdf</span>.</dd></div>
+      <div><dt>Reminders</dt><dd>48 hours and 12 hours before something is due, while your browser is open.</dd></div>
+    </dl>
   </section>
 
   <section id="install" aria-labelledby="install-title">
@@ -110,7 +183,7 @@
     <dl>
       <div><dt>Where do my details go?</dt><dd>Nowhere. They stay in your browser. There’s no account, server or tracking, and only the forms you submit yourself send anything.</dd></div>
       <div><dt>Are they encrypted?</dt><dd>No. Anyone who can use your browser profile can read them, so don’t install it on a shared computer. You can delete everything with one button.</dd></div>
-      <div><dt>Which forms does it fill?</dt><dd>It runs on every <code>teletalk.com.bd</code> job site. We tested it on copies of eight real blank forms from NDR, BBS, DPHE and CCB. Other Teletalk forms should work too, but always check before you submit.</dd></div>
+      <div><dt>Which forms does it fill?</dt><dd>It runs on every <code>teletalk.com.bd</code> job site. We tested it on copies of eight real blank forms from NDR, BBS, DPHE and CCB. Other Teletalk forms should work too, but always check before you submit. The steps after submitting (photo upload, User ID and applicant’s copy) have been tested only on practice pages so far.</dd></div>
       <div><dt>What does it cost?</dt><dd>Nothing. The <a href="https://github.com/m0akib/my-jobs">code is public</a> under the MIT license, so anyone can check what it does.</dd></div>
     </dl>
   </section>

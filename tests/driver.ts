@@ -8,10 +8,12 @@ export type BrowserName = 'chrome' | 'firefox';
 export interface Page {
   /** Runs an expression in the page and returns its JSON value. Promises are awaited. */
   run<T = unknown>(expression: string): Promise<T>;
-  screenshot(path: string): Promise<void>;
+  /** The visible page, or only the element that `element` finds, at twice the size. */
+  screenshot(path: string, element?: string): Promise<void>;
 }
 export interface Browser { extension: string; open(url: string): Promise<Page>; close(): Promise<void>; exited: Promise<void> }
 
+const boxOf = (element: string) => `(() => { const { x, y, width, height } = (${element}).getBoundingClientRect(); return { x, y, width, height }; })()`;
 export const HOST = 'ndr.teletalk.com.bd';
 const wrap = (expression: string) => `(async () => JSON.stringify(await (${expression})) ?? 'null')()`;
 
@@ -79,8 +81,12 @@ async function chrome(dir: string, headless: boolean): Promise<Started> {
           if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
           return JSON.parse(result.value);
         },
-        async screenshot(path) {
-          const { data } = await send('Page.captureScreenshot', {}, sessionId);
+        async screenshot(path, element) {
+          const box = element && await page.run<{ x: number; y: number; width: number; height: number }>(boxOf(element));
+          // Chrome may never draw a tab that is behind another one.
+          await send('Page.bringToFront', {}, sessionId);
+          const top = box && await page.run<number>('scrollY');
+          const { data } = await send('Page.captureScreenshot', box ? { clip: { ...box, y: box.y + top!, scale: 2 } } : {}, sessionId);
           await Bun.write(path, Buffer.from(data, 'base64'));
         },
       };
@@ -154,8 +160,9 @@ async function firefox(dir: string, headless: boolean): Promise<Started> {
           if (exceptionDetails) throw new Error(exceptionDetails.text);
           return JSON.parse(result.value);
         },
-        async screenshot(path) {
-          const { data } = await send('browsingContext.captureScreenshot', { context });
+        async screenshot(path, element) {
+          const box = element && await page.run<object>(boxOf(element));
+          const { data } = await send('browsingContext.captureScreenshot', { context, ...(box && { clip: { type: 'box', ...box } }) });
           await Bun.write(path, Buffer.from(data, 'base64'));
         },
       };
